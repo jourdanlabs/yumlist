@@ -109,6 +109,11 @@ export default function Family() {
               {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
               {copied ? "Copied" : "Copy code"}
             </Button>
+            {family?.family_number && (
+              <p className="text-xs text-muted-foreground">
+                Family ID <span className="font-mono font-semibold text-foreground">{family.family_number}</span>
+              </p>
+            )}
           </CardContent>
         </Card>
         <MemberRolesCard members={members} currentUser={user} onUpdated={refresh} />
