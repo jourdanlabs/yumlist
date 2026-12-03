@@ -47,6 +47,8 @@ export default function Layout() {
     const updates = { last_active: new Date().toISOString() };
     if (!user.download_source) updates.download_source = source;
     base44.auth.updateMe(updates).catch(() => {});
+    // Every member carries a unique number used to identify them in exports
+    if (!user.member_number) base44.functions.invoke('ensureMemberNumber', {}).catch(() => {});
   }, [user?.id]);
 
   // Track location per tab for stack preservation

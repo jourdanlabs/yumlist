@@ -76,6 +76,14 @@
         "write": false
       }
     },
+    "member_number": {
+      "type": "number",
+      "title": "Member number",
+      "description": "Unique number that identifies this member in exports.",
+      "rls": {
+        "write": false
+      }
+    },
     "phone_number": {
       "type": "string",
       "title": "Phone number"
