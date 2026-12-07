@@ -12,7 +12,7 @@ import { useToast } from "@/components/ui/use-toast";
 import UserSearchPicker from "@/components/party/UserSearchPicker";
 import { buildRecipeText } from "@/lib/shareText";
 
-export default function ShareWithFriendsCard({ recipes = [], summary, senderName, familyName, onSent }) {
+export default function ShareWithFriendsCard({ recipes = [], summary, tasteTitle, senderName, familyName, onSent }) {
   const { toast } = useToast();
   const [shareValue, setShareValue] = useState("tastes");
   const [selected, setSelected] = useState([]);
@@ -23,7 +23,7 @@ export default function ShareWithFriendsCard({ recipes = [], summary, senderName
   const recipe = shareValue === "tastes" ? null : recipes.find((r) => `recipe:${r.id}` === shareValue);
   const isTastes = !recipe;
   const preview = isTastes ? summary : buildRecipeText({ recipe, sharedBy: senderName, familyName });
-  const title = isTastes ? `${senderName}'s likes & dislikes` : recipe?.title || "Shared recipe";
+  const title = isTastes ? tasteTitle || `${senderName}'s likes & dislikes` : recipe?.title || "Shared recipe";
 
   const copy = () => {
     navigator.clipboard.writeText(preview);
@@ -80,7 +80,7 @@ export default function ShareWithFriendsCard({ recipes = [], summary, senderName
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="tastes">Your likes & dislikes</SelectItem>
+              <SelectItem value="tastes">{tasteTitle || "Your likes & dislikes"}</SelectItem>
               {recipes.map((r) => (
                 <SelectItem key={r.id} value={`recipe:${r.id}`}>{r.title}</SelectItem>
               ))}

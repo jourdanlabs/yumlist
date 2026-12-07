@@ -1,23 +1,23 @@
-export function buildTasteSummary({ user, likes, dislikes, avoid = [] }) {
-  const name = user?.full_name || user?.email || "A family member";
-  const lines = [`${name}'s tastes from ${user?.family_name || "YumList"}`, ""];
+export function buildTasteSummary({ user, likes, dislikes, avoid = [], name, neutral = false, heading }) {
+  const displayName = name || user?.full_name || user?.email || "A family member";
+  const lines = [heading || `${displayName}'s tastes from ${user?.family_name || "YumList"}`, ""];
   if (likes.items.length) {
-    lines.push("Grocery items I love:");
+    lines.push(neutral ? "Grocery items loved:" : "Grocery items I love:");
     likes.items.forEach((i) => lines.push(`  • ${i.name}${i.brand ? ` (${i.brand})` : ""}`));
     lines.push("");
   }
   if (likes.recipes.length) {
-    lines.push("Recipes I love:");
+    lines.push(neutral ? "Recipes loved:" : "Recipes I love:");
     likes.recipes.forEach((r) => lines.push(`  • ${r.title}`));
     lines.push("");
   }
   if (dislikes.items.length) {
-    lines.push("Grocery items I don't like:");
+    lines.push(neutral ? "Grocery items to avoid:" : "Grocery items I don't like:");
     dislikes.items.forEach((i) => lines.push(`  • ${i.name}${i.brand ? ` (${i.brand})` : ""}`));
     lines.push("");
   }
   if (dislikes.recipes.length) {
-    lines.push("Recipes I don't like:");
+    lines.push(neutral ? "Recipes to avoid:" : "Recipes I don't like:");
     dislikes.recipes.forEach((r) => lines.push(`  • ${r.title}`));
     lines.push("");
   }
