@@ -3,10 +3,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronDown, ChefHat, ShoppingBasket, Check, X } from "lucide-react";
 import { cn, capitalize } from "@/lib/utils";
+import AllergyWarning from "@/components/shopping/AllergyWarning";
 
 // Everything to buy on this trip: individual items plus the recipe ingredients you selected.
 // Each row can be marked bought or skipped.
-export default function BuyTodayList({ items, checked = {}, onToggle, onSkip, onRemove }) {
+export default function BuyTodayList({ items, checked = {}, onToggle, onSkip, onRemove, flagsFor }) {
   const [open, setOpen] = useState(true);
   const individual = items.filter((i) => !(i.recipe_title || "").trim());
   const fromRecipes = items.filter((i) => (i.recipe_title || "").trim());
@@ -18,10 +19,19 @@ export default function BuyTodayList({ items, checked = {}, onToggle, onSkip, on
     const status = checked[item.id];
     const bought = status === "bought";
     const skipped = status === "skipped";
+    const flags = flagsFor ? flagsFor(item.name) : [];
+    const hasAllergy = flags.some((f) => f.flag_type === "allergy");
     return (
       <div
         key={item.id}
-        className="flex items-center gap-2 px-4 py-2.5 min-h-[44px] hover:bg-accent/40 transition-colors"
+        className={cn(
+          "flex items-center gap-2 px-4 py-2.5 min-h-[44px] transition-colors border-l-4",
+          hasAllergy
+            ? "bg-destructive/5 border-destructive"
+            : flags.length
+            ? "bg-amber-500/5 border-amber-500"
+            : "border-transparent hover:bg-accent/40"
+        )}
       >
         <button
           type="button"
@@ -48,6 +58,7 @@ export default function BuyTodayList({ items, checked = {}, onToggle, onSkip, on
           {skipped && (
             <span className="inline-block mt-0.5 text-[11px] uppercase tracking-wide text-amber-600">Skipped</span>
           )}
+          <AllergyWarning flags={flags} className="mt-1" />
         </button>
         <Button
           type="button"

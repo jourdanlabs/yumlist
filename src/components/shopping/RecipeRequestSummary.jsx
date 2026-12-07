@@ -3,10 +3,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChefHat, ChevronDown, Plus, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import AllergyWarning from "@/components/shopping/AllergyWarning";
 
 // Recipe-requested items, grouped by recipe. A recipe's checkbox adds/removes all its
 // items; each item can also be added or rejected on its own.
-export default function RecipeRequestSummary({ items, checked = {}, onToggle, onSkip, onRemove, onSetState }) {
+export default function RecipeRequestSummary({ items, checked = {}, onToggle, onSkip, onRemove, onSetState, flagsFor }) {
   const [openRecipe, setOpenRecipe] = useState(null);
 
   const requests = useMemo(() => {
@@ -84,6 +85,8 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                     const status = checked[item.id];
                     const bought = status === "bought";
                     const skipped = status === "skipped";
+                    const flags = flagsFor ? flagsFor(item.name) : [];
+                    const hasAllergy = flags.some((f) => f.flag_type === "allergy");
                     if (!item.on_shopping_list) {
                       return (
                         <button
@@ -93,13 +96,26 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                           className="w-full flex items-center gap-3 pl-8 pr-4 py-2.5 min-h-[44px] text-left hover:bg-accent/40 transition-colors"
                         >
                           <Plus className="w-4 h-4 flex-shrink-0 text-primary" />
-                          <span className="flex-1 min-w-0 text-sm truncate">{item.name}</span>
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-sm truncate">{item.name}</span>
+                            <AllergyWarning flags={flags} className="mt-1" />
+                          </span>
                           <span className="text-xs text-muted-foreground">Add</span>
                         </button>
                       );
                     }
                     return (
-                      <div key={item.id} className="flex items-center gap-2 pl-8 pr-4 py-2.5 min-h-[44px] hover:bg-accent/40 transition-colors">
+                      <div
+                        key={item.id}
+                        className={cn(
+                          "flex items-center gap-2 pl-8 pr-4 py-2.5 min-h-[44px] transition-colors border-l-4",
+                          hasAllergy
+                            ? "bg-destructive/5 border-destructive"
+                            : flags.length
+                            ? "bg-amber-500/5 border-amber-500"
+                            : "border-transparent hover:bg-accent/40"
+                        )}
+                      >
                         <button
                           type="button"
                           onClick={() => onToggle?.(item.id)}
@@ -112,6 +128,7 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                           {skipped && (
                             <span className="inline-block mt-0.5 text-[11px] uppercase tracking-wide text-amber-600">Skipped</span>
                           )}
+                          <AllergyWarning flags={flags} className="mt-1" />
                         </button>
                         <Button
                           type="button"

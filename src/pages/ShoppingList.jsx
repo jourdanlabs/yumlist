@@ -8,6 +8,7 @@ import ScheduleTripDialog from "@/components/ScheduleTripDialog";
 import RecipePicker from "@/components/shopping/RecipePicker";
 import RecipeRequestSummary from "@/components/shopping/RecipeRequestSummary";
 import BuyTodayList from "@/components/shopping/BuyTodayList";
+import AllergyWarning from "@/components/shopping/AllergyWarning";
 import BestPricesDialog from "@/components/BestPricesDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
@@ -30,6 +31,7 @@ export default function ShoppingList() {
   const [atStore, setAtStore] = useState(false);
   const [visibleCount, setVisibleCount] = useState(30);
   const [pricesOpen, setPricesOpen] = useState(false);
+  const [allergyFlags, setAllergyFlags] = useState([]);
 
   const load = async () => {
     if (!familyId) return;
@@ -53,6 +55,23 @@ export default function ShoppingList() {
   }, [familyId]);
 
   useEffect(() => { setVisibleCount(30); }, [query]);
+
+  useEffect(() => {
+    if (!familyId) return;
+    base44.entities.AllergyFlag.filter({ family_id: familyId })
+      .then((res) => setAllergyFlags(Array.isArray(res) ? res : res.items || []))
+      .catch(() => setAllergyFlags([]));
+  }, [familyId]);
+
+  // Allergies and sensitivities flagged for an item name, so the list can warn before buying.
+  const flagsFor = useMemo(() => {
+    const map = allergyFlags.reduce((acc, f) => {
+      const key = (f.item_name || "").toLowerCase().trim();
+      if (key) (acc[key] = acc[key] || []).push(f);
+      return acc;
+    }, {});
+    return (name) => map[(name || "").toLowerCase().trim()] || [];
+  }, [allergyFlags]);
 
   // Shopping list = items explicitly marked to buy (recipe ingredients auto-set this on creation)
   const shopping = useMemo(
@@ -320,6 +339,7 @@ export default function ShoppingList() {
             onToggle={toggle}
             onSkip={skip}
             onRemove={removeFromShopping}
+            flagsFor={flagsFor}
           />
           <RecipeRequestSummary
             items={recipeRequests}
@@ -328,6 +348,7 @@ export default function ShoppingList() {
             onSkip={skip}
             onRemove={removeFromShopping}
             onSetState={setRecipeItems}
+            flagsFor={flagsFor}
           />
           {filteredShopping.length === 0 ? (
             <div className="text-center py-16 border border-dashed border-border rounded-2xl">
@@ -346,6 +367,7 @@ export default function ShoppingList() {
                   checked={checked}
                   onToggle={toggle}
                   onRemove={removeFromShopping}
+                  flagsFor={flagsFor}
                 />
               ))}
 
@@ -387,7 +409,7 @@ export default function ShoppingList() {
   );
 }
 
-function CategorySection({ category, items, checked, onToggle, onRemove }) {
+function CategorySection({ category, items, checked, onToggle, onRemove, flagsFor }) {
   if (items.length === 0) return null;
   return (
     <div className="print-break">
@@ -406,8 +428,19 @@ function CategorySection({ category, items, checked, onToggle, onRemove }) {
             const status = checked[item.id];
             const bought = status === "bought";
             const skipped = status === "skipped";
+            const flags = flagsFor ? flagsFor(item.name) : [];
+            const hasAllergy = flags.some((f) => f.flag_type === "allergy");
             return (
-              <div key={item.id} className="flex items-center gap-2 px-4 py-3 min-h-[44px] hover:bg-accent/40 transition-colors">
+              <div
+                key={item.id}
+                className={`flex items-center gap-2 px-4 py-3 min-h-[44px] transition-colors border-l-4 ${
+                  hasAllergy
+                    ? "bg-destructive/5 border-destructive"
+                    : flags.length
+                    ? "bg-amber-500/5 border-amber-500"
+                    : "border-transparent hover:bg-accent/40"
+                }`}
+              >
                 <button
                   type="button"
                   onClick={() => onToggle(item.id)}
@@ -432,6 +465,7 @@ function CategorySection({ category, items, checked, onToggle, onRemove }) {
                   {skipped && (
                     <span className="inline-block mt-1 text-[11px] uppercase tracking-wide text-amber-600 no-print">Skipped</span>
                   )}
+                  <AllergyWarning flags={flags} className="mt-1 no-print" />
                 </button>
                 <Tooltip>
                   <TooltipTrigger asChild>
