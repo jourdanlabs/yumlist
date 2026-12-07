@@ -35,7 +35,7 @@ export default function InviteByEmailDialog({ open, onOpenChange, event, link })
         app_url: window.location.origin,
       });
       const data = res.data || {};
-      setResult({ sent: data.sent || 0, failed: data.failed || 0 });
+      setResult({ sent: data.sent || 0, failed: data.failed || 0, skipped: data.skipped || 0 });
     } catch (err) {
       setResult({ error: true });
     } finally {
@@ -57,7 +57,8 @@ export default function InviteByEmailDialog({ open, onOpenChange, event, link })
             <Mail className="w-4 h-4" /> Request by email
           </DialogTitle>
           <DialogDescription>
-            Guests get a link to add their preferences. No account needed.
+            Guests get a link to add their preferences, no account needed. We email YumList members
+            directly; for anyone else, send it from your own email app below.
           </DialogDescription>
         </DialogHeader>
 
@@ -80,7 +81,10 @@ export default function InviteByEmailDialog({ open, onOpenChange, event, link })
             <p className="text-sm text-muted-foreground">
               {result.sent > 0 ? `Sent to ${result.sent} guest${result.sent === 1 ? "" : "s"}. ` : ""}
               {result.failed > 0
-                ? `${result.failed} could not be delivered — send those from your own email app below.`
+                ? `${result.failed} could not be delivered — send those from your own email app below. `
+                : ""}
+              {result.skipped > 0
+                ? `${result.skipped} ${result.skipped === 1 ? "address isn't" : "addresses aren't"} on YumList, so ${result.skipped === 1 ? "it was" : "they were"} not emailed — send those from your own email app below.`
                 : ""}
             </p>
           )}

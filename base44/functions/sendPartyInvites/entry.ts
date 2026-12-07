@@ -39,8 +39,11 @@ function safeLabel(value, fallback) {
 }
 
 // A family member asks their guests by email. Only that family's own party can
-// be invited to, recipients are capped, and delivery problems are reported as
-// counts so the host can fall back to their own email app.
+// be invited to, and the app only mails addresses that belong to a registered
+// app user: free-form addresses are never used as a recipient, so this endpoint
+// can't be used to relay unsolicited mail from our domain. Hosts reach guests
+// who aren't on YumList from their own email app with the invite link.
+// Delivery problems are reported as counts.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -51,8 +54,11 @@ export default async function (req) {
     const eventId = String(body.event_id || '');
     if (!eventId) return Response.json({ error: 'Missing event' }, { status: 400 });
 
-    const typed = (Array.isArray(body.emails) ? body.emails : [])
-      .map((e) => String(e || '').trim().toLowerCase());
+    const typed = Array.from(new Set(
+      (Array.isArray(body.emails) ? body.emails : [])
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter((e) => EMAIL_RE.test(e))
+    )).slice(0, MAX_RECIPIENTS);
 
     // Users picked from the in-app search are addressed by id; their email is
     // resolved here so addresses never reach the browser.
@@ -63,6 +69,7 @@ export default async function (req) {
     )).slice(0, MAX_RECIPIENTS);
 
     let pickedEmails = [];
+    let matchedTyped = [];
     if (userIds.length > 0) {
       const wanted = new Set(userIds);
       const found = await base44.asServiceRole.entities.User
@@ -74,10 +81,25 @@ export default async function (req) {
         .map((u) => String(u.email || '').trim().toLowerCase());
     }
 
-    const emails = Array.from(new Set([...typed, ...pickedEmails]))
+    // Typed addresses are only mailed when they belong to a registered app user.
+    // Anything else is reported back as skipped so the host can invite them from
+    // their own email app instead.
+    if (typed.length > 0) {
+      const found = await base44.asServiceRole.entities.User
+        .filter({ email: { $in: typed } })
+        .catch(() => []);
+      const list = Array.isArray(found) ? found : (found.items || []);
+      const known = new Set(list.map((u) => String(u.email || '').trim().toLowerCase()));
+      matchedTyped = typed.filter((e) => known.has(e));
+    }
+
+    const emails = Array.from(new Set([...pickedEmails, ...matchedTyped]))
       .filter((e) => EMAIL_RE.test(e))
       .slice(0, MAX_RECIPIENTS);
-    if (emails.length === 0) return Response.json({ error: 'No valid email addresses' }, { status: 400 });
+    const skipped = typed.filter((e) => !emails.includes(e)).length;
+    if (emails.length === 0) {
+      return Response.json({ sent: 0, failed: 0, skipped: typed.length });
+    }
 
     const event = await base44.entities.PartyEvent
       .get(eventId)
@@ -143,7 +165,7 @@ export default async function (req) {
       });
     }
 
-    return Response.json({ sent, failed });
+    return Response.json({ sent, failed, skipped });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
