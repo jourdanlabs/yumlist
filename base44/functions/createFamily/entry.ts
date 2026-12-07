@@ -33,7 +33,7 @@ export default async function(req) {
     if (user.family_id) return Response.json({ error: 'You already belong to a family' }, { status: 400 });
 
     const body = await req.json().catch(() => ({}));
-    const name = String(body.name || '').trim();
+    const name = String(body.name || '').trim().slice(0, 60);
     if (!name) return Response.json({ error: 'Family name is required' }, { status: 400 });
 
     const family_number = await makeFamilyNumber(base44);
