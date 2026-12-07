@@ -12,6 +12,7 @@ import FamilySharing from "@/components/FamilySharing";
 import AddMemberCard from "@/components/AddMemberCard";
 import MemberRolesCard from "@/components/family/MemberRolesCard";
 import MemberAgeRangesCard from "@/components/family/MemberAgeRangesCard";
+import MinorProfilesCard from "@/components/family/MinorProfilesCard";
 
 function makeCode() {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -123,6 +124,7 @@ export default function Family() {
           canManage={user?.role === "admin" || family?.created_by_id === user?.id}
           onUpdated={refresh}
         />
+        <MinorProfilesCard familyId={user.family_id} />
         <AddMemberCard onAdded={() => {
           base44.entities.User.filter({ family_id: user.family_id }).then(setMembers).catch(() => {});
         }} />
