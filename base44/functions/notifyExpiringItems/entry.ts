@@ -1,27 +1,66 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { secrets } from 'base44:runtime';
 
-// Shared secret used by the scheduled workflow to prove it is the platform
-// scheduler. Stored as an environment secret (set via the dashboard Secrets
-// page) so it never lives in source code. The workflow sends the same value
-// in its "secret" arg.
-const SCHEDULER_SECRET = process.env.PANTRY_SCHEDULER_SECRET;
+// The scheduler credential lives only in the app's environment secrets and is
+// read inside the handler. The scheduled workflow never carries it: the step
+// runs as an app admin, which the second branch below accepts.
+const SECRET_NAME = 'PANTRY_SCHEDULER_SECRET';
+
+// SHA-256 of the value that used to be written into the workflow file. That
+// value is public now, so it must never authorize a run again, even if the
+// secret has not been rotated yet. Only the digest is stored here.
+const REVOKED_SECRET_SHA256 = '9af42b96a94a6a00007a29cb934a20ef598ece18c4b69c89ad1bee1eb2c77cd9';
+
+const sha256 = async (value) =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+
+const toHex = (bytes) => Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+const digestsMatch = (a, b) => {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+};
+
+const readSchedulerSecret = () => {
+  try {
+    const value = secrets.get(SECRET_NAME);
+    return typeof value === 'string' ? value.trim() : '';
+  } catch {
+    return '';
+  }
+};
 
 export default async function(req) {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
 
-    // Verify the caller: either the platform scheduler (shared secret) or an
-    // authenticated admin. Reject everyone else before any data access.
-    let authorized = false;
-    if (typeof body.secret === 'string' && body.secret === SCHEDULER_SECRET) {
-      authorized = true;
+    // Verify the caller before any data access: a caller presenting the
+    // scheduler secret, or an authenticated admin (the scheduled workflow).
+    const provided = typeof body.secret === 'string' ? body.secret.trim() : '';
+
+    if (provided) {
+      const providedDigest = await sha256(provided);
+      // The previously leaked value is refused outright.
+      if (toHex(providedDigest) === REVOKED_SECRET_SHA256) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const expected = readSchedulerSecret();
+      // Fail closed when the secret is missing or empty: nothing to verify against.
+      if (!expected) {
+        return Response.json({ error: 'Scheduler credentials are not configured' }, { status: 500 });
+      }
+      if (!digestsMatch(providedDigest, await sha256(expected))) {
+        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      }
     } else {
-      const user = await base44.auth.me().catch(() => null);
-      if (user && user.role === 'admin') authorized = true;
-    }
-    if (!authorized) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      const user = await base44.auth
+        .me()
+        .catch((e) => (e && e.status === 401 ? null : Promise.reject(e)));
+      if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     // Bound days_ahead to a safe range so it can't be inflated to match everything.
