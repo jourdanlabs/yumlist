@@ -6,6 +6,8 @@ import { Plus, Search, Sparkles, Salad } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
+import { useActingMember } from "@/hooks/useActingMember";
+import ActingAsBar from "@/components/ActingAsBar";
 import { normalizeCategory } from "@/lib/groceryCategories";
 import RecipeCard from "@/components/RecipeCard";
 import AddRecipeDialog from "@/components/AddRecipeDialog";
@@ -21,6 +23,7 @@ export default function Recipes() {
   const { user } = useCurrentUser();
   const familyId = user?.family_id;
   const { countsFor, react, reload: reloadReactions } = useReactions(familyId, "recipe", user?.id);
+  const { minors, actingId, setActingId, actingMember } = useActingMember(familyId, user);
   const { myDiets } = useDiets(familyId, user?.id);
   const { alerts: recallAlerts, dismiss: dismissRecall } = useRecalls(familyId);
   const { toast } = useToast();
@@ -272,6 +275,8 @@ export default function Recipes() {
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search recipes or ingredients…" className="pl-9 bg-card border-0 shadow-none focus-visible:ring-0" />
       </div>
 
+      <ActingAsBar minors={minors} actingId={actingId} onChange={setActingId} />
+
       {myDiets.length > 0 && (
         <button
           type="button"
@@ -343,8 +348,8 @@ export default function Recipes() {
                   <RecipeCard
                     key={recipe.id}
                     recipe={recipe}
-                    counts={countsFor(recipe.id)}
-                    onReact={(r) => react(recipe.id, r)}
+                    counts={countsFor(recipe.id, actingMember)}
+                    onReact={(r) => react(recipe.id, r, actingMember)}
                     onDelete={() => handleDelete(recipe)}
                     onRequest={() => handleRequest(recipe)}
                     onSuggest={() => handleSuggest(recipe)}

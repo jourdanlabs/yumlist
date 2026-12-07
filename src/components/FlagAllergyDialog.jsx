@@ -15,28 +15,38 @@ const flagTypes = [
 
 const severities = ["mild", "moderate", "severe"];
 
-export default function FlagAllergyDialog({ open, onOpenChange, itemName, familyId, onFlagged }) {
+export default function FlagAllergyDialog({ open, onOpenChange, itemName, familyId, onFlagged, defaultMemberName = "" }) {
   const { toast } = useToast();
   const [flagType, setFlagType] = useState("allergy");
   const [severity, setSeverity] = useState("moderate");
   const [memberName, setMemberName] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [members, setMembers] = useState([]);
+  const [memberNames, setMemberNames] = useState([]);
   const [customMember, setCustomMember] = useState(false);
 
   useEffect(() => {
     if (open && familyId) {
-      base44.entities.User.filter({ family_id: familyId })
-        .then((res) => setMembers(Array.isArray(res) ? res : res.items || []))
-        .catch(() => setMembers([]));
+      Promise.all([
+        base44.entities.User.filter({ family_id: familyId }),
+        base44.entities.MinorProfile.filter({ family_id: familyId }, { limit: 50 }),
+      ])
+        .then(([res, minorsPage]) => {
+          const accounts = Array.isArray(res) ? res : res.items || [];
+          const names = [
+            ...accounts.map((m) => m.display_name || m.full_name || m.email),
+            ...(minorsPage.items || []).map((m) => m.name),
+          ].filter(Boolean);
+          setMemberNames([...new Set(names)]);
+        })
+        .catch(() => setMemberNames([]));
       setFlagType("allergy");
       setSeverity("moderate");
-      setMemberName("");
+      setMemberName(defaultMemberName);
       setNotes("");
       setCustomMember(false);
     }
-  }, [open, familyId]);
+  }, [open, familyId, defaultMemberName]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -122,10 +132,7 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
               label="Who has it"
               options={[
                 { value: "none", label: "No one / skip" },
-                ...members.map((m) => {
-                  const name = m.display_name || m.full_name || m.email;
-                  return { value: name, label: name };
-                }),
+                ...memberNames.map((name) => ({ value: name, label: name })),
                 { value: "__custom", label: "Someone not listed…" },
               ]}
             />

@@ -6,6 +6,8 @@ import { Plus, Search, Upload, Receipt, ScanLine, Salad } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
+import { useActingMember } from "@/hooks/useActingMember";
+import ActingAsBar from "@/components/ActingAsBar";
 import ItemCard from "@/components/ItemCard";
 import AddItemDialog from "@/components/AddItemDialog";
 import ImportItemsDialog from "@/components/ImportItemsDialog";
@@ -20,6 +22,7 @@ export default function Items() {
   const { user } = useCurrentUser();
   const familyId = user?.family_id;
   const { countsFor, react, reload: reloadReactions } = useReactions(familyId, "item", user?.id);
+  const { minors, actingId, setActingId, actingMember } = useActingMember(familyId, user);
   const { toast } = useToast();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -159,6 +162,8 @@ export default function Items() {
         <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search items…" className="pl-9 bg-card border-0 shadow-none focus-visible:ring-0" />
       </div>
 
+      <ActingAsBar minors={minors} actingId={actingId} onChange={setActingId} />
+
       {myDiets.length > 0 && (
         <button
           type="button"
@@ -195,8 +200,8 @@ export default function Items() {
                   <ItemCard
                     key={item.id}
                     item={item}
-                    counts={countsFor(item.id)}
-                    onReact={(r) => react(item.id, r)}
+                    counts={countsFor(item.id, actingMember)}
+                    onReact={(r) => react(item.id, r, actingMember)}
                     onDelete={() => handleDelete(item)}
                     onEdit={(it) => setEditing(it)}
                     allergyFlag={flagsByName[(item.name || "").toLowerCase()]}
@@ -250,6 +255,7 @@ export default function Items() {
         onOpenChange={(o) => { if (!o) setFlagging(null); }}
         itemName={flagging?.name}
         familyId={familyId}
+        defaultMemberName={actingMember?.id ? actingMember.name : ""}
         onFlagged={() => loadFlags()}
       />
     </div>

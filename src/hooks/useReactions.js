@@ -20,17 +20,25 @@ export function useReactions(familyId, targetType, userId) {
 
   useEffect(() => { load(); }, [load]);
 
-  const countsFor = (targetId) => {
+  // A vote belongs to the acting member: a kid profile when one is selected,
+  // otherwise the signed-in account.
+  const isMine = (r, actingMember) =>
+    actingMember?.id ? r.member_id === actingMember.id : r.created_by_id === userId && !r.member_id;
+
+  const countsFor = (targetId, actingMember) => {
     const forTarget = reactions.filter((r) => r.target_id === targetId);
     const likes = forTarget.filter((r) => r.reaction === "like").length;
     const dislikes = forTarget.filter((r) => r.reaction === "dislike").length;
     const neutrals = forTarget.filter((r) => r.reaction === "neutral").length;
-    const mine = forTarget.find((r) => r.created_by_id === userId);
+    const mine = forTarget.find((r) => isMine(r, actingMember));
     return { likes, dislikes, neutrals, myReaction: mine ? mine.reaction : null };
   };
 
-  const react = async (targetId, reaction) => {
-    const existing = reactions.find((r) => r.target_id === targetId && r.created_by_id === userId);
+  const react = async (targetId, reaction, actingMember) => {
+    const existing = reactions.find((r) => r.target_id === targetId && isMine(r, actingMember));
+    const memberFields = actingMember?.id
+      ? { member_id: actingMember.id, member_name: actingMember.name || "" }
+      : {};
     const snapshot = reactions;
     try {
       if (existing) {
@@ -45,13 +53,14 @@ export function useReactions(familyId, targetType, userId) {
         }
       } else {
         const tempId = `temp_${Date.now()}`;
-        const optimistic = { id: tempId, target_type: targetType, target_id: targetId, reaction, family_id: familyId, created_by_id: userId };
+        const optimistic = { id: tempId, target_type: targetType, target_id: targetId, reaction, family_id: familyId, created_by_id: userId, ...memberFields };
         setReactions((prev) => [...prev, optimistic]);
         const created = await base44.entities.Reaction.create({
           target_type: targetType,
           target_id: targetId,
           reaction,
           family_id: familyId,
+          ...memberFields,
         });
         setReactions((prev) => prev.map((r) => (r.id === tempId ? created : r)));
       }

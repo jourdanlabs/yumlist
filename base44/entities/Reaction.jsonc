@@ -27,6 +27,15 @@
     "family_id": {
       "type": "string",
       "title": "Family ID"
+    },
+    "member_id": {
+      "type": "string",
+      "title": "Member ID",
+      "description": "Set when a family member voted on behalf of a kid without an account."
+    },
+    "member_name": {
+      "type": "string",
+      "title": "Member name"
     }
   },
   "required": [
