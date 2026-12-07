@@ -94,6 +94,18 @@ export default function Items() {
     }
   };
 
+  const addToShoppingList = async (item) => {
+    const prevItems = items;
+    setItems((prev) => prev.map((i) => i.id === item.id ? { ...i, on_shopping_list: true } : i));
+    try {
+      await base44.entities.GroceryItem.update(item.id, { on_shopping_list: true });
+      toast({ title: "Added to your shopping list" });
+    } catch (e) {
+      setItems(prevItems);
+      toast({ title: "Could not add to shopping list", variant: "destructive" });
+    }
+  };
+
   const recallByName = alerts.reduce((acc, a) => {
     const key = (a.item_name || "").toLowerCase().trim();
     if (key && !acc[key]) acc[key] = a;
@@ -202,6 +214,7 @@ export default function Items() {
                     item={item}
                     counts={countsFor(item.id, actingMember)}
                     onReact={(r) => react(item.id, r, actingMember)}
+                    onAddToList={addToShoppingList}
                     onDelete={() => handleDelete(item)}
                     onEdit={(it) => setEditing(it)}
                     allergyFlag={flagsByName[(item.name || "").toLowerCase()]}

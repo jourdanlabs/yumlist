@@ -1,6 +1,6 @@
 import React from "react";
 import { Image } from "@/components/ui/image";
-import { Trash2, CalendarClock, Pencil, AlertTriangle } from "lucide-react";
+import { Trash2, CalendarClock, Pencil, AlertTriangle, ShoppingCart } from "lucide-react";
 import ReactionBar from "@/components/ReactionBar";
 import RecallBadge from "@/components/RecallBadge";
 import DietBadge from "@/components/diets/DietBadge";
@@ -24,11 +24,23 @@ const toneClasses = {
   ok: "bg-muted text-muted-foreground",
 };
 
-export default function ItemCard({ item, counts, onReact, onDelete, onEdit, allergyFlag, onFlag, recall, onDismissRecall, dietConflicts = [] }) {
+export default function ItemCard({ item, counts, onReact, onDelete, onEdit, onAddToList, allergyFlag, onFlag, recall, onDismissRecall, dietConflicts = [] }) {
   const exp = expiryStatus(item.expiration_date);
+  const onList = !!item.on_shopping_list;
 
   const actions = (
     <div className="flex items-center gap-1">
+      {onAddToList && (
+        <button
+          onClick={() => onAddToList(item)}
+          disabled={onList}
+          className={`transition min-w-[44px] min-h-[44px] flex items-center justify-center ${onList ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground hover:text-emerald-600"}`}
+          aria-label={onList ? "Already on your shopping list" : "Add to shopping list"}
+          title={onList ? "Already on your shopping list" : "Add to shopping list"}
+        >
+          <ShoppingCart className="w-4 h-4" />
+        </button>
+      )}
       {onFlag && (
         <button
           onClick={() => onFlag(item)}
