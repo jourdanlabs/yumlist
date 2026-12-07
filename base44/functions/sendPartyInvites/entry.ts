@@ -24,6 +24,20 @@ function resolveInviteOrigin(serverAppUrl, requestedUrl) {
   return APP_ORIGINS[0];
 }
 
+// Event names and host names are written by the host but rendered inside the
+// app's branded invite email, so strip links, addresses and markup and cap the
+// length. Otherwise an invite could be used to mail phishing copy from our domain.
+function safeLabel(value, fallback) {
+  const cleaned = String(value || '')
+    .replace(/https?:\/\//gi, '')
+    .replace(/www\./gi, '')
+    .replace(/[<>@]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  return cleaned || fallback;
+}
+
 // A family member asks their guests by email. Only that family's own party can
 // be invited to, recipients are capped, and delivery problems are reported as
 // counts so the host can fall back to their own email app.
@@ -114,9 +128,9 @@ export default async function (req) {
           to,
           template_name: 'PartyInvite',
           variables: {
-            event_name: event.name || 'our party',
+            event_name: safeLabel(event.name, 'our party'),
             event_date: dateLabel,
-            host_name: user.full_name || 'Your host',
+            host_name: safeLabel(user.full_name, 'Your host'),
             invite_url: inviteUrl,
           },
           category: 'marketing',

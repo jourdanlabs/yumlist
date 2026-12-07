@@ -5,8 +5,8 @@ const MAX_RESULTS = 8;
 
 // Lets a signed-in host find other app users to invite to their party. Only a
 // name and id come back (never an email), a query must be at least three
-// characters, and the result set is small, so this cannot be used to walk the
-// whole user directory.
+// characters, and the match is anchored to the start of the display name so
+// sweeping substrings cannot walk the user directory or probe email addresses.
 export default async function (req) {
   try {
     const base44 = createClientFromRequest(req);
@@ -22,7 +22,7 @@ export default async function (req) {
 
     const users = list
       .filter((u) => u.id !== user.id)
-      .filter((u) => `${u.full_name || ''} ${u.email || ''}`.toLowerCase().includes(query))
+      .filter((u) => String(u.display_name || u.full_name || '').toLowerCase().trim().startsWith(query))
       .sort((a, b) => String(b.last_active || '').localeCompare(String(a.last_active || '')))
       .slice(0, MAX_RESULTS)
       .map((u) => ({ id: u.id, full_name: u.display_name || u.full_name || 'App user' }));

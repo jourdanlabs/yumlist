@@ -9,6 +9,13 @@ export default async function (req) {
     const myFamilyId = user?.data?.family_id;
     if (!myFamilyId) return Response.json({ families: [], me: user.id });
 
+    // Only trust accepted connections the other family consented to: the FamilyShare
+    // update rule restricts updates to the target family, so updated_date > created_date
+    // proves the target accepted rather than the requester forging status at creation.
+    const isLegitAccepted = (share) =>
+      share.status === 'accepted' &&
+      new Date(share.updated_date).getTime() > new Date(share.created_date).getTime();
+
     // Connected families (accepted shares in either direction)
     const [outgoing, incoming] = await Promise.all([
       base44.asServiceRole.entities.FamilyShare.filter({ requester_family_id: myFamilyId, status: 'accepted' }),
@@ -16,7 +23,7 @@ export default async function (req) {
     ]);
 
     const familyIds = [myFamilyId];
-    for (const share of [...outgoing, ...incoming]) {
+    for (const share of [...outgoing, ...incoming].filter(isLegitAccepted)) {
       const other = share.requester_family_id === myFamilyId ? share.target_family_id : share.requester_family_id;
       if (other && !familyIds.includes(other)) familyIds.push(other);
     }

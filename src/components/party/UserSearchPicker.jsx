@@ -37,7 +37,7 @@ export default function UserSearchPicker({ selected, onSelect, onRemove }) {
           id="user-search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Name or email"
+          placeholder="Start typing a name"
           className="pl-9"
         />
       </div>
