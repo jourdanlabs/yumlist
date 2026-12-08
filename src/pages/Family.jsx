@@ -117,7 +117,7 @@ export default function Family() {
             )}
           </CardContent>
         </Card>
-        <MemberRolesCard members={members} currentUser={user} onUpdated={refresh} />
+        <MemberRolesCard members={members} currentUser={user} />
         <MemberAgeRangesCard
           members={members}
           currentUser={user}

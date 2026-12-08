@@ -40,6 +40,10 @@ export default function Register() {
       setError("Choose your age range to create your account");
       return;
     }
+    if (!familyRole) {
+      setError("Pick your family role to create your account");
+      return;
+    }
     setLoading(true);
     try {
       await base44.auth.register({ email, password });
@@ -62,8 +66,7 @@ export default function Register() {
       }
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
-        const updates = { age_range: ageRange };
-        if (familyRole) updates.family_role = familyRole;
+        const updates = { age_range: ageRange, family_role: familyRole };
         try {
           await base44.auth.updateMe(updates);
         } catch (err) {
@@ -255,7 +258,9 @@ export default function Register() {
           <AgeRangePicker value={ageRange} onChange={setAgeRange} disabled={loading} />
         </div>
         <div className="space-y-2">
-          <Label>Pick your family role</Label>
+          <Label>
+            Pick your family role <span className="text-destructive">*</span>
+          </Label>
           <div className="max-h-60 overflow-y-auto rounded-lg border border-border p-2">
             <RolePicker value={familyRole} onChange={setFamilyRole} disabled={loading} />
           </div>

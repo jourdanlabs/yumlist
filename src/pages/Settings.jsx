@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { openConsentBanner } from "@/lib/cookieConsent";
 import AgeRangeCard from "@/components/settings/AgeRangeCard";
+import FamilyRoleCard from "@/components/settings/FamilyRoleCard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -164,6 +165,8 @@ export default function Settings() {
       </Card>
 
       <AgeRangeCard />
+
+      <FamilyRoleCard />
 
       {/* Change password */}
       <Card>
