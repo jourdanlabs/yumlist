@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 const MIN_QUERY = 3;
 const MAX_RESULTS = 5;
@@ -21,6 +22,13 @@ export default async function (req) {
       if (!family || family.created_by_id !== user.id) {
         return Response.json({ error: 'Only the family owner can add members' }, { status: 403 });
       }
+    }
+
+    // Each search can confirm whether an address is registered, so cap lookups
+    // per person: 20 an hour is plenty for inviting a household, and stops
+    // scripted bulk checks of whether an address has an account.
+    if (rateLimit(`userlookup:${user.id}`, 20, 60 * 60 * 1000)) {
+      return Response.json({ error: 'Too many searches. Please try again later.' }, { status: 429 });
     }
 
     const body = await req.json().catch(() => ({}));
