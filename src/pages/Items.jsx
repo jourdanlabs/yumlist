@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Upload, Receipt, ScanLine, Salad } from "lucide-react";
+import { Plus, Search, Upload, Receipt, ScanLine, Salad, PackagePlus } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
@@ -11,6 +11,7 @@ import ActingAsBar from "@/components/ActingAsBar";
 import ItemCard from "@/components/ItemCard";
 import AddItemDialog from "@/components/AddItemDialog";
 import ImportItemsDialog from "@/components/ImportItemsDialog";
+import StarterPantryDialog from "@/components/StarterPantryDialog";
 import ScanReceiptDialog from "@/components/ScanReceiptDialog";
 import EditItemDialog from "@/components/EditItemDialog";
 import FlagAllergyDialog from "@/components/FlagAllergyDialog";
@@ -30,6 +31,7 @@ export default function Items() {
   const [addOpen, setAddOpen] = useState(false);
   const [addTab, setAddTab] = useState("scan");
   const [importOpen, setImportOpen] = useState(false);
+  const [starterOpen, setStarterOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [flagging, setFlagging] = useState(null);
@@ -147,7 +149,7 @@ export default function Items() {
           <h1 className="font-heading text-xl sm:text-2xl font-semibold">Pantry</h1>
           <p className="text-xs sm:text-sm text-muted-foreground">Grocery items your family has added.</p>
         </div>
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:flex-shrink-0">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:flex-shrink-0">
           <Button variant="outline" onClick={openBarcodeScan} className="px-2 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
             <ScanLine className="w-4 h-4" />
             <span className="ml-1 hidden sm:inline">Scan barcode</span>
@@ -163,7 +165,12 @@ export default function Items() {
             <span className="ml-1 hidden sm:inline">Import</span>
             <span className="ml-1 text-xs sm:hidden">Import</span>
           </Button>
-          <Button onClick={() => setAddOpen(true)} className="col-span-3 sm:col-auto">
+          <Button variant="outline" onClick={() => setStarterOpen(true)} className="px-2 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
+            <PackagePlus className="w-4 h-4" />
+            <span className="ml-1 hidden sm:inline">Common items</span>
+            <span className="ml-1 text-xs sm:hidden">Common</span>
+          </Button>
+          <Button onClick={() => setAddOpen(true)} className="col-span-2 sm:col-auto">
             <Plus className="w-4 h-4 mr-1" /> Add item
           </Button>
         </div>
@@ -243,6 +250,13 @@ export default function Items() {
         onOpenChange={handleAddOpenChange}
         familyId={familyId}
         initialTab={addTab}
+        onAdded={() => { load(); reloadReactions(); }}
+      />
+      <StarterPantryDialog
+        open={starterOpen}
+        onOpenChange={setStarterOpen}
+        familyId={familyId}
+        existingNames={items.map((i) => i.name)}
         onAdded={() => { load(); reloadReactions(); }}
       />
       <ImportItemsDialog
