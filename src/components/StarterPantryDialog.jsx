@@ -45,7 +45,7 @@ export default function StarterPantryDialog({ open, onOpenChange, familyId, exis
           if (!selected.includes(item.key)) return;
           records.push({
             name: item.name,
-            category: group.category,
+            category: item.category || group.category,
             quantity: 1,
             unit: item.unit,
             family_id: familyId,
