@@ -19,18 +19,20 @@ export default async function(req: Request): Promise<Response> {
     if (!Array.isArray(items) || items.length === 0) {
       return Response.json({ error: 'No items provided' }, { status: 400 });
     }
-    if (!location || !location.lat || !location.lng) {
+    const lat = Number(location?.lat);
+    const lng = Number(location?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
       return Response.json({ error: 'Location is required' }, { status: 400 });
     }
 
-    // Cap items to keep the LLM prompt bounded
+    // Cap items and their names to keep the LLM prompt bounded
     const itemList = items.slice(0, 30).map((i) => {
-      const name = (i.name || '').trim();
-      const brand = (i.brand || '').trim();
+      const name = String(i?.name || '').trim().slice(0, 80);
+      const brand = String(i?.brand || '').trim().slice(0, 40);
       return brand ? `${brand} ${name}` : name;
     });
 
-    const prompt = `A shopper is at latitude ${location.lat}, longitude ${location.lng}.
+    const prompt = `A shopper is at latitude ${lat}, longitude ${lng}.
 Search for current prices of the following grocery items at nearby local stores (Walmart, Target, Kroger, Aldi, Costco, Trader Joe's, local supermarkets, etc. within ~10 miles).
 
 Shopping list:
@@ -43,7 +45,7 @@ Return ONLY the JSON matching the schema. Use realistic estimated prices in USD.
     const result = await base44.asServiceRole.integrations.Core.InvokeLLM({
       prompt,
       add_context_from_internet: true,
-      model: 'gemini_3_8_flash',
+      model: 'gemini_3_flash',
       response_json_schema: {
         type: 'object',
         properties: {

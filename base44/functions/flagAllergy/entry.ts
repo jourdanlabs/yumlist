@@ -8,7 +8,7 @@ export default async function(req) {
     if (!user.family_id) return Response.json({ error: 'No family set on user' }, { status: 400 });
 
     const body = await req.json();
-    const itemName = (body && body.item_name || '').toString().trim();
+    const itemName = (body && body.item_name || '').toString().trim().slice(0, 80);
     const flagType = (body && body.flag_type || '').toString().trim();
     if (!itemName) return Response.json({ error: 'Item name is required' }, { status: 400 });
     if (!['allergy', 'sensitivity'].includes(flagType)) return Response.json({ error: 'Invalid flag type' }, { status: 400 });
@@ -22,8 +22,8 @@ export default async function(req) {
     }
 
     const severity = ['mild', 'moderate', 'severe'].includes(body && body.severity) ? body.severity : 'moderate';
-    const memberName = (body && body.member_name || '').toString().trim();
-    const notes = (body && body.notes || '').toString().trim();
+    const memberName = (body && body.member_name || '').toString().trim().slice(0, 60);
+    const notes = (body && body.notes || '').toString().trim().slice(0, 300);
 
     const existing = await base44.entities.AllergyFlag.filter(
       { family_id: familyId, item_name: itemName, flag_type: flagType },

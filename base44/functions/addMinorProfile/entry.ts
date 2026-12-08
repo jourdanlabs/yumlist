@@ -25,7 +25,7 @@ export default async function(req) {
     if (!user.family_id) return Response.json({ error: 'Join a family first' }, { status: 400 });
 
     const body = await req.json().catch(() => ({}));
-    const name = String(body.name || '').trim();
+    const name = String(body.name || '').trim().slice(0, 40);
     if (!name) return Response.json({ error: 'A name is required' }, { status: 400 });
     const age_range = MINOR_RANGES.includes(body.age_range) ? body.age_range : 'under_13';
 

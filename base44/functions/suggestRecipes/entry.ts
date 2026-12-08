@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 export default async function(req) {
   try {
@@ -6,8 +7,16 @@ export default async function(req) {
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // Each suggestion spends AI credits: at most 10 per person every 10 minutes.
+    if (rateLimit(`suggest:${user.id}`, 10, 10 * 60 * 1000)) {
+      return Response.json({ error: 'Too many suggestions. Please try again shortly.' }, { status: 429 });
+    }
+
     const body = await req.json().catch(() => ({}));
-    const likedNames = Array.isArray(body.liked_names) ? body.liked_names : [];
+    const likedNames = (Array.isArray(body.liked_names) ? body.liked_names : [])
+      .slice(0, 12)
+      .map((n) => String(n || '').trim().slice(0, 40))
+      .filter(Boolean);
     const matchMode = body.match_mode === 'all' ? 'all' : 'any';
     if (likedNames.length === 0) {
       return Response.json({ error: 'No liked items provided' }, { status: 400 });

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 export default async function(req) {
   try {
@@ -6,8 +7,13 @@ export default async function(req) {
     const user = await base44.auth.me().catch(() => null);
     if (!user || !user.family_id) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // This looks families up by name, so cap it at 10 requests per family per hour.
+    if (rateLimit(`share:${user.family_id}`, 10, 60 * 60 * 1000)) {
+      return Response.json({ error: 'Too many share requests. Please try again later.' }, { status: 429 });
+    }
+
     const body = await req.json().catch(() => ({}));
-    const name = String(body.target_family_name || '').trim().toLowerCase();
+    const name = String(body.target_family_name || '').trim().toLowerCase().slice(0, 60);
     if (!name) return Response.json({ error: 'Family name is required' }, { status: 400 });
 
     const all = await base44.asServiceRole.entities.Family.list('-created_date', 500);

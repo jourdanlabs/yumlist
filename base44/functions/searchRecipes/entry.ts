@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 const MAX_RESULTS = 8;
 
@@ -94,6 +95,11 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // Each search spends AI credits: at most 15 per person every 10 minutes.
+    if (rateLimit(`recipes:${user.id}`, 15, 10 * 60 * 1000)) {
+      return Response.json({ error: 'Too many searches. Please try again shortly.' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const query = String(body.query || '').trim().slice(0, 60);
