@@ -1,10 +1,16 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 export default async function(req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // Price lookups spend AI credits: at most 6 per person every 10 minutes.
+    if (rateLimit(`prices:${user.id}`, 6, 10 * 60 * 1000)) {
+      return Response.json({ error: 'Too many price lookups. Please try again in a few minutes.' }, { status: 429 });
+    }
 
     const body = await req.json();
     const items = body?.items;

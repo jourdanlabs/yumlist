@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 export default async function(req) {
   try {
@@ -6,6 +7,11 @@ export default async function(req) {
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     if (!user.family_id) return Response.json({ error: 'No family' }, { status: 400 });
+
+    // One "I'm at the store" alert per family every 10 minutes.
+    if (rateLimit(`store:${user.family_id}`, 1, 10 * 60 * 1000)) {
+      return Response.json({ error: 'A store alert was just sent. Please wait a few minutes.' }, { status: 429 });
+    }
 
     const body = await req.json().catch(() => ({}));
     const note = (body.note || '').toString().slice(0, 280);

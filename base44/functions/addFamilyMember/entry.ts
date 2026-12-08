@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.49';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 // Family names and member names are written by app users but rendered inside an
 // email sent from the app's own identity, so strip links, addresses and markup
@@ -60,6 +61,11 @@ export default async function(req) {
     // Consent-based flow: send the invite code to the target user by email.
     // The target joins voluntarily via the existing joinFamilyByCode flow —
     // we never write to another user's account without their action.
+    // One owner can invite at most 20 people an hour.
+    if (rateLimit(`invite:${user.id}`, 20, 60 * 60 * 1000)) {
+      return Response.json({ error: 'You have sent a lot of invites. Please try again later.' }, { status: 429 });
+    }
+
     const family = await base44.asServiceRole.entities.Family.get(user.family_id).catch(() => null);
     if (!family) return Response.json({ error: 'Family not found' }, { status: 500 });
 

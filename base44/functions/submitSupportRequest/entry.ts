@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 const TOPICS = ['account', 'shopping', 'recipes', 'party', 'bug', 'other'];
 const SUPPORT_INBOX = 'info@ratemyrep.co';
@@ -22,6 +23,11 @@ export default async function (req) {
       return Response.json({ error: 'Please add a few details about your question' }, { status: 400 });
     }
 
+    // Anyone can submit, so one address gets 3 requests an hour.
+    if (rateLimit(`support:${email.toLowerCase()}`, 3, 60 * 60 * 1000)) {
+      return Response.json({ error: 'You have already sent a few requests. Please try again later.' }, { status: 429 });
+    }
+
     await base44.asServiceRole.entities.SupportRequest.create({
       name,
       email,
@@ -36,7 +42,7 @@ export default async function (req) {
       await base44.asServiceRole.integrations.Core.SendEmail({
         to: SUPPORT_INBOX,
         subject: `YumList support request: ${topic}`,
-        body: [
+        text: [
           'New support request submitted from the YumList app.',
           '',
           `Name: ${name}`,
