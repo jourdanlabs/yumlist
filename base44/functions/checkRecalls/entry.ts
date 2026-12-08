@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { rateLimit } from '../../shared/rateLimit.ts';
 
 // Checks the family's purchased and liked grocery items against the FDA food
 // recall database (openFDA enforcement reports). No API key required.
@@ -114,6 +115,11 @@ export default async function (req) {
 
     const familyId = user.family_id;
     if (!familyId) return Response.json({ alerts: [], checked: 0 });
+
+    // Each check fans out to the FDA, so limit it to 4 per person every 10 minutes.
+    if (rateLimit(`recalls:${user.id}`, 4, 10 * 60 * 1000)) {
+      return Response.json({ error: 'Recall checks are limited right now. Please try again shortly.' }, { status: 429 });
+    }
 
     const [pantryRaw, consumedRaw, reactionsRaw, clearedRaw] = await Promise.all([
       base44.entities.GroceryItem.filter({ family_id: familyId }, { sort: '-created_date', limit: 200 }),

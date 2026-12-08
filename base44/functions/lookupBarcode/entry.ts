@@ -6,8 +6,8 @@ export default async function(req) {
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const body = await req.json();
-    const barcode = (body && body.barcode || '').toString().trim();
+    const body = await req.json().catch(() => ({}));
+    const barcode = (body && body.barcode || '').toString().trim().slice(0, 40);
     if (!barcode) return Response.json({ error: 'Barcode is required' }, { status: 400 });
 
     const apiUrl = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(barcode)}.json`;
@@ -15,7 +15,8 @@ export default async function(req) {
       headers: {
         'User-Agent': 'FamilyPantry/1.0 (web app)',
         'Accept': 'application/json'
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
     if (!resp.ok) return Response.json({ error: 'Lookup service unavailable' }, { status: 502 });
     const data = await resp.json();
