@@ -70,7 +70,8 @@ export default function Layout() {
     );
   }
 
-  if (user && !user.family_id && location.pathname !== "/family") {
+  // New accounts start on the Family tab once, then can move around freely.
+  if (user && !user.family_id && location.pathname === "/dashboard") {
     return <Navigate to="/family" replace />;
   }
 
