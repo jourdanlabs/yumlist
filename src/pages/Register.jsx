@@ -8,7 +8,10 @@ import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import MfaFlow from "@/components/MfaFlow";
+import { MfaScreen } from "@/components/MfaParts";
 import { toast } from "@/components/ui/use-toast";
+import { signInWithProvider } from "@/lib/authMfaFlow";
 import { safeReturnTo } from "@/lib/authReturnTo";
 import RolePicker from "@/components/family/RolePicker";
 import AgeRangePicker from "@/components/AgeRangePicker";
@@ -23,6 +26,8 @@ export default function Register() {
   const [otpCode, setOtpCode] = useState("");
   const [familyRole, setFamilyRole] = useState("");
   const [ageRange, setAgeRange] = useState("");
+  // The second sign-in step, when the app requires multi-factor authentication.
+  const [mfaChallenge, setMfaChallenge] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -51,6 +56,10 @@ export default function Register() {
     setLoading(true);
     try {
       const result = await base44.auth.verifyOtp({ email, otpCode });
+      if (result?.mfa_required) {
+        setMfaChallenge(result);
+        return;
+      }
       if (result?.access_token) {
         base44.auth.setToken(result.access_token);
         const updates = { age_range: ageRange };
@@ -83,8 +92,16 @@ export default function Register() {
   };
 
   const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", safeReturnTo());
+    signInWithProvider("google", safeReturnTo());
   };
+
+  if (mfaChallenge) {
+    return (
+      <MfaScreen>
+        <MfaFlow challenge={mfaChallenge} returnTo={safeReturnTo()} />
+      </MfaScreen>
+    );
+  }
 
   if (showOtp) {
     return (

@@ -16,6 +16,7 @@ const Login = lazy(() => import('@/pages/Login'));
 const Register = lazy(() => import('@/pages/Register'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+const Mfa = lazy(() => import('@/pages/Mfa'));
 const Home = lazy(() => import('@/pages/Home'));
 const Items = lazy(() => import('@/pages/Items'));
 const ShoppingList = lazy(() => import('@/pages/ShoppingList'));
@@ -69,6 +70,7 @@ const AuthenticatedApp = () => {
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/mfa" element={<Mfa />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/contact" element={<ContactSupport />} />
       <Route path="/party-invite/:token" element={<PartyInvite />} />
