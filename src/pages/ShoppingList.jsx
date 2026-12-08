@@ -9,6 +9,8 @@ import RecipePicker from "@/components/shopping/RecipePicker";
 import RecipeRequestSummary from "@/components/shopping/RecipeRequestSummary";
 import BuyTodayList from "@/components/shopping/BuyTodayList";
 import AllergyWarning from "@/components/shopping/AllergyWarning";
+import AllergyAlertBanner from "@/components/shopping/AllergyAlertBanner";
+import { flagsForItem } from "@/lib/allergenMatch";
 import BestPricesDialog from "@/components/BestPricesDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
@@ -64,14 +66,10 @@ export default function ShoppingList() {
   }, [familyId]);
 
   // Allergies and sensitivities flagged for an item name, so the list can warn before buying.
-  const flagsFor = useMemo(() => {
-    const map = allergyFlags.reduce((acc, f) => {
-      const key = (f.item_name || "").toLowerCase().trim();
-      if (key) (acc[key] = acc[key] || []).push(f);
-      return acc;
-    }, {});
-    return (name) => map[(name || "").toLowerCase().trim()] || [];
-  }, [allergyFlags]);
+  const flagsFor = useMemo(
+    () => (name) => flagsForItem(allergyFlags, name),
+    [allergyFlags]
+  );
 
   // Shopping list = items explicitly marked to buy (recipe ingredients auto-set this on creation)
   const shopping = useMemo(
@@ -259,6 +257,8 @@ export default function ShoppingList() {
           Add ingredients straight from a recipe to build your list.
         </p>
       </div>
+      <AllergyAlertBanner items={shopping} flagsFor={flagsFor} />
+
       <div className="flex flex-wrap items-center gap-2 no-print">
         <Button onClick={notifyAtStore} disabled={atStore} className="bg-emerald-600 hover:bg-emerald-700 text-white">
           {atStore ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Store className="w-4 h-4 mr-2" />}
