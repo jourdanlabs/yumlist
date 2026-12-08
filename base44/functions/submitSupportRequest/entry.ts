@@ -24,6 +24,12 @@ export default async function (req) {
     }
 
     // Anyone can submit, so one address gets 3 requests an hour.
+    // Overall cap on outgoing support mail, since the per-address limit below
+    // can be sidestepped by typing a different address each time.
+    if (rateLimit('support:all', 20, 60 * 60 * 1000)) {
+      return Response.json({ error: 'Too many support requests right now. Please try again later.' }, { status: 429 });
+    }
+
     if (rateLimit(`support:${email.toLowerCase()}`, 3, 60 * 60 * 1000)) {
       return Response.json({ error: 'You have already sent a few requests. Please try again later.' }, { status: 429 });
     }

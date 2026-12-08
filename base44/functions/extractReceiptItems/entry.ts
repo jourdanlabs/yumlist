@@ -1,4 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
+import { rateLimit } from '../../shared/rateLimit.ts';
+import { isAppFileUrl } from '../../shared/fileSource.ts';
 
 export default async function(req) {
   try {
@@ -6,9 +8,17 @@ export default async function(req) {
     const user = await base44.auth.me().catch(() => null);
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
+    // Each read spends AI credits, so cap it at 10 per person every 10 minutes.
+    if (rateLimit(`extract:${user.id}`, 10, 10 * 60 * 1000)) {
+      return Response.json({ error: 'Too many scans. Please try again shortly.' }, { status: 429 });
+    }
+
     const body = await req.json().catch(() => ({}));
     const fileUrl = body.file_url;
     if (!fileUrl) return Response.json({ error: 'file_url is required' }, { status: 400 });
+    if (!isAppFileUrl(fileUrl)) {
+      return Response.json({ error: 'That file is not supported.' }, { status: 400 });
+    }
 
     const res = await base44.asServiceRole.integrations.Core.ExtractDataFromUploadedFile({
       file_url: fileUrl,
