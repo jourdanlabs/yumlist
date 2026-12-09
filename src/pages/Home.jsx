@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Carrot, ChefHat, ThumbsUp, ArrowRight, AlertTriangle, PartyPopper } from "lucide-react";
+import { Carrot, ChefHat, ThumbsUp, ArrowRight, AlertTriangle, PartyPopper, Users } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { capitalize } from "@/lib/utils";
@@ -31,7 +31,7 @@ export default function Home() {
   });
 
   const load = () => {
-    if (!user?.family_id) return;
+    if (!user?.family_id) { setLoading(false); return; }
     let active = true;
     setLoading(true);
     Promise.all([
@@ -75,6 +75,25 @@ export default function Home() {
           </div>
         )}
       </div>
+
+      {!user?.family_id && (
+        <Card>
+          <CardContent className="p-4 md:px-6 md:py-4 flex flex-wrap items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-medium">Start your family list</div>
+              <div className="text-xs md:text-sm text-muted-foreground">Create a family or join one with an invite code to share your pantry.</div>
+            </div>
+            <Button asChild className="w-full sm:w-auto shrink-0">
+              <Link to="/family">
+                Go to Family <ArrowRight className="w-4 h-4 ml-1" />
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-4">
         <StatCard icon={Carrot} label="Grocery items" value={loading ? "—" : items.length} to="/items" />

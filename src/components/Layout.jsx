@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation, useNavigate, Navigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Home as HomeIcon, Carrot, ChefHat, Share2, Users, LogOut, ShoppingCart, Shield, Settings as SettingsIcon, ChevronLeft, Salad } from "lucide-react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -68,11 +68,6 @@ export default function Layout() {
         <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
       </div>
     );
-  }
-
-  // New accounts start on the Family tab once, then can move around freely.
-  if (user && !user.family_id && location.pathname === "/dashboard") {
-    return <Navigate to="/family" replace />;
   }
 
   const handleLogout = () => base44.auth.logout();
