@@ -38,6 +38,27 @@ export default function Layout() {
   // Per-tab stack: track last visited location per tab
   const tabLocations = useRef({});
   const [activeTab, setActiveTab] = useState("/dashboard");
+  const [familyPhotoUrl, setFamilyPhotoUrl] = useState(null);
+
+  useEffect(() => {
+    const familyId = user?.family_id;
+    if (!familyId) { setFamilyPhotoUrl(null); return; }
+    let active = true;
+    const loadPhoto = () => {
+      base44.entities.Family.get(familyId)
+        .then((f) => (f?.photo_uri
+          ? base44.integrations.Core.CreateFileSignedUrl({ file_uri: f.photo_uri, expires_in: 3600 })
+          : null))
+        .then((res) => { if (active) setFamilyPhotoUrl(res?.signed_url || null); })
+        .catch(() => {});
+    };
+    loadPhoto();
+    window.addEventListener("app:refresh", loadPhoto);
+    return () => {
+      active = false;
+      window.removeEventListener("app:refresh", loadPhoto);
+    };
+  }, [user?.family_id]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -103,6 +124,13 @@ export default function Layout() {
           <img src="https://media.base44.com/images/public/6a85c116bb660295b89c8343/1144503d3_HappyPantryLOGO.png" alt="YumList" className="w-24 h-24 rounded-xl object-cover mb-2" />
           <div className="font-heading font-semibold leading-tight">YumList</div>
           <div className="text-xs font-bold text-orange-700">{user?.family_name || "No family"}</div>
+          {familyPhotoUrl && (
+            <img
+              src={familyPhotoUrl}
+              alt={user?.family_name || "Family"}
+              className="w-14 h-14 rounded-xl object-cover border-2 border-black mt-2"
+            />
+          )}
         </div>
         <nav className="flex-1 px-3 space-y-1 pt-6">
           {navItems.map((item) => {

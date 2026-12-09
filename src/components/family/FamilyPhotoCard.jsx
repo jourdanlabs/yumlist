@@ -19,6 +19,7 @@ export default function FamilyPhotoCard({ family, photoUrl, canManage, onUpdated
       const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
       await base44.entities.Family.update(family.id, { photo_uri: file_uri });
       onUpdated?.();
+      window.dispatchEvent(new CustomEvent("app:refresh"));
       toast({ title: "Family photo updated" });
     } catch (err) {
       toast({ title: "Could not save the photo", description: err.message, variant: "destructive" });
@@ -33,6 +34,7 @@ export default function FamilyPhotoCard({ family, photoUrl, canManage, onUpdated
     try {
       await base44.entities.Family.update(family.id, { photo_uri: "" });
       onUpdated?.();
+      window.dispatchEvent(new CustomEvent("app:refresh"));
       toast({ title: "Family photo removed" });
     } catch (err) {
       toast({ title: "Could not remove the photo", description: err.message, variant: "destructive" });
