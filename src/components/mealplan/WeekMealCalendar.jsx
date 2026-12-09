@@ -7,7 +7,6 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import MealDayCard from "@/components/mealplan/MealDayCard";
 import AddMealDialog from "@/components/mealplan/AddMealDialog";
 import { mealTypeLabel } from "@/lib/mealTypes";
-import { useCurrentUser } from "@/hooks/useCurrentUser";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,7 +27,7 @@ export default function WeekMealCalendar({ familyId }) {
   const [picker, setPicker] = useState(null); // { date, mealType }
   const [saving, setSaving] = useState(false);
   const [repeatWarning, setRepeatWarning] = useState(null); // { recipe, target, repeats }
-  const { user } = useCurrentUser();
+  const [repeatDays, setRepeatDays] = useState(7);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const startStr = format(days[0], "yyyy-MM-dd");
@@ -44,10 +43,12 @@ export default function WeekMealCalendar({ familyId }) {
         100
       ),
       base44.entities.Recipe.filter({ family_id: familyId }, "-created_date", 300),
+      base44.entities.Family.get(familyId).catch(() => null),
     ])
-      .then(([planned, recipesList]) => {
+      .then(([planned, recipesList, family]) => {
         setMeals(planned || []);
         setRecipes(recipesList || []);
+        setRepeatDays(Number(family?.meal_repeat_alert_days ?? 7));
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -82,7 +83,7 @@ export default function WeekMealCalendar({ familyId }) {
   const pickRecipe = async (recipe) => {
     if (!picker) return;
     const target = picker;
-    const days = Number(user?.meal_repeat_alert_days ?? 7);
+    const days = Number(repeatDays);
     if (Number.isFinite(days) && days > 0) {
       try {
         const result = await base44.entities.MealPlan.filter(

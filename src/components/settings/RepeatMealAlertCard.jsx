@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,18 +15,35 @@ const OPTIONS = [
 ];
 
 export default function RepeatMealAlertCard() {
-  const { user, refresh } = useCurrentUser();
+  const { user } = useCurrentUser();
+  const [family, setFamily] = useState(null);
+  const [loadingFamily, setLoadingFamily] = useState(true);
   const [saving, setSaving] = useState(false);
-  const current = Number(user?.meal_repeat_alert_days ?? 7);
+
+  useEffect(() => {
+    const familyId = user?.family_id;
+    if (!familyId) {
+      setLoadingFamily(false);
+      return;
+    }
+    let active = true;
+    base44.entities.Family.get(familyId)
+      .then((f) => { if (active) setFamily(f); })
+      .catch(() => {})
+      .finally(() => { if (active) setLoadingFamily(false); });
+    return () => { active = false; };
+  }, [user?.family_id]);
+
+  const current = Number(family?.meal_repeat_alert_days ?? 7);
 
   const save = async (value) => {
-    if (value === current) return;
+    if (!family || value === current) return;
     setSaving(true);
     try {
-      await base44.auth.updateMe({ meal_repeat_alert_days: value });
-      await refresh();
+      await base44.entities.Family.update(family.id, { meal_repeat_alert_days: value });
+      setFamily((prev) => ({ ...prev, meal_repeat_alert_days: value }));
       toast({
-        title: value === 0 ? "Repeat meal alert turned off" : `Repeat meal alert set to ${value} days`,
+        title: value === 0 ? "Repeat meal alert turned off for your family" : `Repeat meal alert set to ${value} days`,
       });
     } catch (err) {
       toast({ title: "Could not save that setting", description: err.message, variant: "destructive" });
@@ -41,29 +59,36 @@ export default function RepeatMealAlertCard() {
           <CalendarClock className="w-5 h-5" /> Repeat meal alert
         </CardTitle>
         <CardDescription>
-          Get a heads up when you plan a meal that is already on the calendar from the last few days.
+          Get a heads up when anyone in your family plans a meal that is already on the calendar from the last few days.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="grid grid-cols-4 gap-2">
-          {OPTIONS.map((opt) => (
-            <Button
-              key={opt.value}
-              variant={current === opt.value ? "default" : "outline"}
-              disabled={saving}
-              onClick={() => save(opt.value)}
-            >
-              {opt.label}
-            </Button>
-          ))}
-        </div>
+        {!loadingFamily && !family ? (
+          <p className="text-sm text-muted-foreground">
+            Create or join a family to set this.{" "}
+            <Link to="/family" className="underline font-medium">Go to Family</Link>
+          </p>
+        ) : (
+          <div className="grid grid-cols-4 gap-2">
+            {OPTIONS.map((opt) => (
+              <Button
+                key={opt.value}
+                variant={current === opt.value ? "default" : "outline"}
+                disabled={saving || loadingFamily}
+                onClick={() => save(opt.value)}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+        )}
         <p className="text-xs text-muted-foreground flex items-center gap-1">
           {saving ? (
             <>
               <Loader2 className="w-3 h-3 animate-spin" /> Saving…
             </>
           ) : (
-            "Shown when you add a meal to the calendar."
+            "Applies to everyone in your family."
           )}
         </p>
       </CardContent>
