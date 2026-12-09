@@ -13,6 +13,7 @@ import AddMemberCard from "@/components/AddMemberCard";
 import MemberRolesCard from "@/components/family/MemberRolesCard";
 import MemberAgeRangesCard from "@/components/family/MemberAgeRangesCard";
 import MinorProfilesCard from "@/components/family/MinorProfilesCard";
+import FamilyPhotoCard from "@/components/family/FamilyPhotoCard";
 
 function makeCode() {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
@@ -28,6 +29,7 @@ export default function Family() {
   const [copied, setCopied] = useState(false);
   const [family, setFamily] = useState(null);
   const [members, setMembers] = useState([]);
+  const [photoUrl, setPhotoUrl] = useState(null);
 
   useEffect(() => {
     if (user?.family_id) {
@@ -35,6 +37,19 @@ export default function Family() {
       base44.entities.User.filter({ family_id: user.family_id }).then(setMembers).catch(() => setMembers([]));
     }
   }, [user?.family_id]);
+
+  useEffect(() => {
+    if (!family?.photo_uri) { setPhotoUrl(null); return; }
+    let active = true;
+    base44.integrations.Core.CreateFileSignedUrl({ file_uri: family.photo_uri, expires_in: 3600 })
+      .then(({ signed_url }) => { if (active) setPhotoUrl(signed_url); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [family?.photo_uri]);
+
+  const reloadFamily = () => {
+    base44.entities.Family.get(user.family_id).then(setFamily).catch(() => {});
+  };
 
   const create = async () => {
     if (!name.trim()) { toast({ title: "Enter a family name", variant: "destructive" }); return; }
@@ -91,9 +106,17 @@ export default function Family() {
     return (
       <div className="max-w-xl mx-auto space-y-6">
         <div className="text-center">
-          <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-3">
-            <Users className="w-7 h-7" />
-          </div>
+          {photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={user.family_name || "Family"}
+              className="w-24 h-24 rounded-2xl object-cover mx-auto mb-3 border border-border"
+            />
+          ) : (
+            <div className="w-14 h-14 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-3">
+              <Users className="w-7 h-7" />
+            </div>
+          )}
           <h1 className="font-heading text-2xl font-semibold text-orange-700">{user.family_name}</h1>
           <p className="text-green-600 text-sm">Your family pantry is set up.</p>
         </div>
@@ -117,6 +140,12 @@ export default function Family() {
             )}
           </CardContent>
         </Card>
+        <FamilyPhotoCard
+          family={family}
+          photoUrl={photoUrl}
+          canManage={user?.role === "admin" || family?.created_by_id === user?.id}
+          onUpdated={reloadFamily}
+        />
         <MemberRolesCard members={members} currentUser={user} />
         <MemberAgeRangesCard
           members={members}

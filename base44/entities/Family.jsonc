@@ -19,6 +19,10 @@
       "title": "Repeat meal alert",
       "description": "Warn the family when a meal is planned again within this many days. 0 turns the alert off.",
       "default": 7
+    },
+    "photo_uri": {
+      "type": "string",
+      "title": "Family photo"
     }
   },
   "required": [
