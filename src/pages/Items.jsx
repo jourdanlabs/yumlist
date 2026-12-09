@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Upload, Receipt, ScanLine, Salad, PackagePlus } from "lucide-react";
+import { Plus, Search, Receipt, ScanLine, Salad, PackagePlus } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
@@ -10,7 +10,6 @@ import { useActingMember } from "@/hooks/useActingMember";
 import ActingAsBar from "@/components/ActingAsBar";
 import ItemCard from "@/components/ItemCard";
 import AddItemDialog from "@/components/AddItemDialog";
-import ImportItemsDialog from "@/components/ImportItemsDialog";
 import StarterPantryDialog from "@/components/StarterPantryDialog";
 import ScanReceiptDialog from "@/components/ScanReceiptDialog";
 import EditItemDialog from "@/components/EditItemDialog";
@@ -30,7 +29,6 @@ export default function Items() {
   const [query, setQuery] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [addTab, setAddTab] = useState("scan");
-  const [importOpen, setImportOpen] = useState(false);
   const [starterOpen, setStarterOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -163,11 +161,6 @@ export default function Items() {
             <span className="ml-1 hidden sm:inline">Scan receipt</span>
             <span className="ml-1 text-xs sm:hidden">Receipt</span>
           </Button>
-          <Button variant="outline" onClick={() => setImportOpen(true)} className="px-2 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
-            <Upload className="w-4 h-4" />
-            <span className="ml-1 hidden sm:inline">Import</span>
-            <span className="ml-1 text-xs sm:hidden">Import</span>
-          </Button>
           <Button variant="outline" onClick={() => setStarterOpen(true)} className="px-2 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
             <PackagePlus className="w-4 h-4" />
             <span className="ml-1 hidden sm:inline">Common items</span>
@@ -253,12 +246,6 @@ export default function Items() {
         familyId={familyId}
         existingNames={items.map((i) => i.name)}
         onAdded={() => { load(); reloadReactions(); }}
-      />
-      <ImportItemsDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        familyId={familyId}
-        onImported={() => { load(); reloadReactions(); }}
       />
       <ScanReceiptDialog
         open={receiptOpen}
