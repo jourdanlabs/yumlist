@@ -36,7 +36,6 @@ export default function Items() {
   const [editing, setEditing] = useState(null);
   const [flagging, setFlagging] = useState(null);
   const [allergyFlags, setAllergyFlags] = useState([]);
-  const [visibleCount, setVisibleCount] = useState(30);
   const [dietOnly, setDietOnly] = useState(false);
   const { alerts, dismiss } = useRecalls(familyId);
   const { myDiets } = useDiets(familyId, user?.id);
@@ -55,8 +54,15 @@ export default function Items() {
     if (!familyId) return;
     setLoading(true);
     try {
-      const data = await base44.entities.GroceryItem.filter({ family_id: familyId }, "-created_date");
-      setItems(data);
+      // Page through every item so a full pantry is never cut off.
+      const all = [];
+      let cursor;
+      do {
+        const page = await base44.entities.GroceryItem.filter({ family_id: familyId }, { sort: "-created_date", limit: 200, cursor });
+        all.push(...page.items);
+        cursor = page.has_more ? page.next_cursor : null;
+      } while (cursor);
+      setItems(all);
     } catch (e) {
       toast({ title: "Could not load items", variant: "destructive" });
     } finally {
@@ -81,8 +87,6 @@ export default function Items() {
     window.addEventListener("app:refresh", handler);
     return () => window.removeEventListener("app:refresh", handler);
   }, [familyId]);
-
-  useEffect(() => { setVisibleCount(30); }, [query]);
 
   const handleDelete = async (item) => {
     const prevItems = items;
@@ -129,8 +133,7 @@ export default function Items() {
       return (i.name || "").toLowerCase().includes(q) || (i.brand || "").toLowerCase().includes(q) || (i.category || "").toLowerCase().includes(q);
     });
 
-  const visibleFiltered = filtered.slice(0, visibleCount);
-  const grouped = visibleFiltered.reduce((acc, item) => {
+  const grouped = filtered.reduce((acc, item) => {
     const cat = item.category || "Uncategorized";
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(item);
@@ -234,14 +237,6 @@ export default function Items() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {filtered.length > visibleCount && (
-        <div className="flex justify-center pt-2">
-          <Button variant="outline" onClick={() => setVisibleCount((c) => c + 30)}>
-            Load more ({filtered.length - visibleCount} remaining)
-          </Button>
         </div>
       )}
 

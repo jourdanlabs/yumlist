@@ -52,7 +52,10 @@ export default function StarterPantryDialog({ open, onOpenChange, familyId, exis
           });
         });
       });
-      await base44.entities.GroceryItem.bulkCreate(records);
+      // Add in batches so a full 25-per-category selection lands in one go.
+      for (let i = 0; i < records.length; i += 50) {
+        await base44.entities.GroceryItem.bulkCreate(records.slice(i, i + 50));
+      }
       toast({ title: `${records.length} item${records.length !== 1 ? "s" : ""} added to your pantry` });
       onAdded();
       close();
@@ -70,7 +73,7 @@ export default function StarterPantryDialog({ open, onOpenChange, familyId, exis
           <DialogTitle className="flex items-center gap-2"><PackagePlus className="w-5 h-5" /> Common pantry items</DialogTitle>
         </DialogHeader>
 
-        <div className="overflow-y-auto pr-1 -mr-1 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto pr-1 -mr-1 space-y-4">
           <p className="text-sm text-muted-foreground">
             Tap the staples you usually keep on hand. Items already in your pantry are skipped.
           </p>
