@@ -9,6 +9,22 @@
     "note": {
       "type": "string",
       "title": "Note"
+    },
+    "store_name": {
+      "type": "string",
+      "title": "Store name"
+    },
+    "store_url": {
+      "type": "string",
+      "title": "Store website"
+    },
+    "shopper_name": {
+      "type": "string",
+      "title": "Shopper name"
+    },
+    "shopper_id": {
+      "type": "string",
+      "title": "Shopper user ID"
     }
   },
   "required": [

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { ClipboardList, Loader2, Printer, ShoppingCart, CheckCheck, CalendarPlus, ChefHat, Search, Store, X, MapPin, Check } from "lucide-react";
 import ScheduleTripDialog from "@/components/ScheduleTripDialog";
+import StoreSelectDialog from "@/components/StoreSelectDialog";
 import RecipePicker from "@/components/shopping/RecipePicker";
 import RecipeRequestSummary from "@/components/shopping/RecipeRequestSummary";
 import BuyTodayList from "@/components/shopping/BuyTodayList";
@@ -30,7 +31,7 @@ export default function ShoppingList() {
   const [restocking, setRestocking] = useState(false);
   const [tripOpen, setTripOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [atStore, setAtStore] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(30);
   const [pricesOpen, setPricesOpen] = useState(false);
   const [allergyFlags, setAllergyFlags] = useState([]);
@@ -193,23 +194,6 @@ export default function ShoppingList() {
     }
   };
 
-  const notifyAtStore = async () => {
-    setAtStore(true);
-    try {
-      const res = await base44.functions.invoke("notifyAtStore", {});
-      const sent = res?.data?.sent ?? 0;
-      if (sent > 0) {
-        toast({ title: `Notified ${sent} family member${sent > 1 ? "s" : ""} you're at the store` });
-      } else {
-        toast({ title: "No other family members to notify", variant: "destructive" });
-      }
-    } catch (e) {
-      toast({ title: "Could not notify family", variant: "destructive" });
-    } finally {
-      setAtStore(false);
-    }
-  };
-
   // Finishing the trip logs one purchase per bought item (this is what the weekly chart counts)
   // and takes both bought and skipped items off the list.
   const finishTrip = async () => {
@@ -260,8 +244,8 @@ export default function ShoppingList() {
       <AllergyAlertBanner items={shopping} flagsFor={flagsFor} />
 
       <div className="flex flex-wrap items-center gap-2 no-print">
-        <Button onClick={notifyAtStore} disabled={atStore} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-          {atStore ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Store className="w-4 h-4 mr-2" />}
+        <Button onClick={() => setStoreOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Store className="w-4 h-4 mr-2" />
           At the Store
         </Button>
         {shopping.length > 0 && (
@@ -281,6 +265,7 @@ export default function ShoppingList() {
         )}
       </div>
 
+      <StoreSelectDialog open={storeOpen} onOpenChange={setStoreOpen} />
       <ScheduleTripDialog open={tripOpen} onOpenChange={setTripOpen} itemCount={shopping.length} />
       {adsAllowed && <BestPricesDialog open={pricesOpen} onOpenChange={setPricesOpen} items={shopping} />}
 

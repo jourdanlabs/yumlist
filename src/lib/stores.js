@@ -1,0 +1,22 @@
+// Common grocery stores with their website, used when telling the family where you are shopping.
+export const GROCERY_STORES = [
+  { name: "Walmart", website: "https://www.walmart.com" },
+  { name: "Target", website: "https://www.target.com" },
+  { name: "Kroger", website: "https://www.kroger.com" },
+  { name: "Aldi", website: "https://www.aldi.us" },
+  { name: "Costco", website: "https://www.costco.com" },
+  { name: "Sam's Club", website: "https://www.samsclub.com" },
+  { name: "Trader Joe's", website: "https://www.traderjoes.com" },
+  { name: "Whole Foods Market", website: "https://www.wholefoodsmarket.com" },
+  { name: "Safeway", website: "https://www.safeway.com" },
+  { name: "Albertsons", website: "https://www.albertsons.com" },
+  { name: "Publix", website: "https://www.publix.com" },
+  { name: "H-E-B", website: "https://www.heb.com" },
+  { name: "Meijer", website: "https://www.meijer.com" },
+  { name: "Sprouts Farmers Market", website: "https://www.sprouts.com" },
+  { name: "Food Lion", website: "https://www.foodlion.com" },
+  { name: "Wegmans", website: "https://www.wegmans.com" },
+  { name: "Walgreens", website: "https://www.walgreens.com" },
+  { name: "CVS", website: "https://www.cvs.com" },
+  { name: "Dollar General", website: "https://www.dollargeneral.com" },
+];

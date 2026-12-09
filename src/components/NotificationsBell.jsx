@@ -105,13 +105,14 @@ async function fetchNotifications(familyId, userId, userName) {
   }));
 
   const storeNotifs = storeNotices
-    .filter((s) => s.created_by_id !== userId)
+    .filter((s) => (s.shopper_id ? s.shopper_id !== userId : s.created_by_id !== userId))
     .map((s) => ({
       id: `store-${s.id}`,
       type: "store",
-      who: memberName(s.created_by_id),
-      verb: "is at the store",
-      target: s.note || "shopping now",
+      who: s.shopper_name || memberName(s.created_by_id),
+      verb: s.store_name ? "is shopping at" : "is at the store",
+      target: s.store_name || s.note || "shopping now",
+      link: s.store_url || null,
       targetLabel: "shopping",
       date: s.created_date,
     }));
@@ -184,7 +185,18 @@ export default function NotificationsBell({ className }) {
                     <div className="text-sm leading-snug">
                       <span className="font-medium">{n.who}</span>{" "}
                       <span className="text-muted-foreground">{n.verb}</span>{" "}
-                      <span className="font-medium truncate">{n.target}</span>
+                      {n.link ? (
+                        <a
+                          href={n.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary underline underline-offset-2 break-words"
+                        >
+                          {n.target}
+                        </a>
+                      ) : (
+                        <span className="font-medium truncate">{n.target}</span>
+                      )}
                     </div>
                     <div className="text-sm text-muted-foreground mt-0.5">{timeAgo(n.date)}</div>
                   </div>
