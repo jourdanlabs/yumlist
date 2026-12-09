@@ -8,6 +8,7 @@ import {
 import { Search, Check } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { toast } from "@/components/ui/use-toast";
+import RecipePreview from "@/components/recipes/RecipePreview";
 
 export default function FindRecipesDialog({ open, onOpenChange, familyId, onImported }) {
   const [query, setQuery] = useState("");
@@ -15,6 +16,7 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(null);
   const [saved, setSaved] = useState([]);
+  const [openId, setOpenId] = useState(null);
 
   const search = async () => {
     const q = query.trim();
@@ -54,7 +56,7 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Find recipes</DialogTitle>
           <DialogDescription>
@@ -86,27 +88,38 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
               results.map((recipe) => {
                 const isSaved = saved.includes(recipe.external_id);
                 return (
-                  <div key={recipe.external_id} className="flex gap-3 rounded-xl border border-border bg-card p-3">
-                    <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                      {recipe.image_url && (
-                        <Image src={recipe.image_url} alt={recipe.title} className="w-full h-full" fittingType="fill" />
-                      )}
+                  <div key={recipe.external_id} className="rounded-xl border border-border bg-card p-3">
+                    <div className="flex gap-3">
+                      <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
+                        {recipe.image_url && (
+                          <Image src={recipe.image_url} alt={recipe.title} className="w-full h-full" fittingType="fill" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-sm font-medium truncate">{recipe.title}</h3>
+                        <p className="text-xs text-muted-foreground">
+                          {[recipe.category, recipe.cuisine, recipe.source_name].filter(Boolean).join(" · ")} · {recipe.ingredients.length} ingredients
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant={isSaved ? "secondary" : "outline"}
+                            disabled={isSaved || saving === recipe.external_id}
+                            onClick={() => save(recipe)}
+                          >
+                            {isSaved ? <><Check className="w-4 h-4 mr-1" /> Saved</> : saving === recipe.external_id ? "Saving…" : "Save to my recipes"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setOpenId((id) => (id === recipe.external_id ? null : recipe.external_id))}
+                          >
+                            {openId === recipe.external_id ? "Hide recipe" : "View full recipe"}
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-sm font-medium truncate">{recipe.title}</h3>
-                      <p className="text-xs text-muted-foreground">
-                        {[recipe.category, recipe.cuisine, recipe.source_name].filter(Boolean).join(" · ")} · {recipe.ingredients.length} ingredients
-                      </p>
-                      <Button
-                        size="sm"
-                        variant={isSaved ? "secondary" : "outline"}
-                        className="mt-2"
-                        disabled={isSaved || saving === recipe.external_id}
-                        onClick={() => save(recipe)}
-                      >
-                        {isSaved ? <><Check className="w-4 h-4 mr-1" /> Saved</> : saving === recipe.external_id ? "Saving…" : "Save to my recipes"}
-                      </Button>
-                    </div>
+                    {openId === recipe.external_id && <RecipePreview recipe={recipe} />}
                   </div>
                 );
               })
