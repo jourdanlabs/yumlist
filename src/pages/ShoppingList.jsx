@@ -16,7 +16,7 @@ import BestPricesDialog from "@/components/BestPricesDialog";
 import { useToast } from "@/components/ui/use-toast";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { GROCERY_CATEGORIES, categoryStyle, normalizeCategory } from "@/lib/groceryCategories";
+import { GROCERY_CATEGORIES, categoryStyle, itemCategory } from "@/lib/groceryCategories";
 import { capitalize } from "@/lib/utils";
 import { canSeeAds } from "@/lib/ageRange";
 
@@ -114,7 +114,7 @@ export default function ShoppingList() {
       .filter((item) => !(item.recipe_title || "").trim())
       .slice(0, visibleCount)
       .forEach((item) => {
-      const cat = normalizeCategory(item.category) || "Other";
+      const cat = itemCategory(item);
       (groups[cat] = groups[cat] || []).push(item);
     });
     return Object.keys(groups)

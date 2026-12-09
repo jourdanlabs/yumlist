@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronDown, ChefHat, ShoppingBasket, Check, X } from "lucide-react";
 import { cn, capitalize } from "@/lib/utils";
 import AllergyWarning from "@/components/shopping/AllergyWarning";
+import { GROCERY_CATEGORIES, categoryStyle, itemCategory } from "@/lib/groceryCategories";
 
 // Everything to buy on this trip: individual items plus the recipe ingredients you selected.
 // Each row can be marked bought or skipped.
@@ -12,6 +13,16 @@ export default function BuyTodayList({ items, checked = {}, onToggle, onSkip, on
   const individual = items.filter((i) => !(i.recipe_title || "").trim());
   const fromRecipes = items.filter((i) => (i.recipe_title || "").trim());
   const remaining = items.filter((i) => !checked[i.id]).length;
+
+  // Individual items are shown grouped by store aisle, in the same order as the pantry.
+  const byCategory = {};
+  individual.forEach((item) => {
+    const cat = itemCategory(item);
+    (byCategory[cat] = byCategory[cat] || []).push(item);
+  });
+  const individualGroups = GROCERY_CATEGORIES
+    .filter((cat) => byCategory[cat])
+    .map((cat) => ({ category: cat, items: byCategory[cat] }));
 
   if (items.length === 0) return null;
 
@@ -112,7 +123,17 @@ export default function BuyTodayList({ items, checked = {}, onToggle, onSkip, on
                 <div className="px-4 pt-3 pb-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
                   Individual items ({individual.length})
                 </div>
-                <div className="divide-y divide-border">{individual.map(renderRow)}</div>
+                {individualGroups.map((group) => (
+                  <div key={group.category}>
+                    <div className="flex items-center gap-2 px-4 pt-2 pb-1">
+                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${categoryStyle(group.category)}`}>
+                        {group.category}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{group.items.length}</span>
+                    </div>
+                    <div className="divide-y divide-border">{group.items.map(renderRow)}</div>
+                  </div>
+                ))}
               </div>
             )}
 

@@ -67,3 +67,10 @@ export const detectCategory = (text) => {
   }
   return "";
 };
+
+// Aisle category for an item: its saved category when valid, otherwise guessed from its name.
+export const itemCategory = (item) => {
+  const stored = item?.category;
+  if (stored && GROCERY_CATEGORIES.includes(stored)) return stored;
+  return detectCategory(`${item?.name || ""} ${item?.brand || ""}`) || "Other";
+};
