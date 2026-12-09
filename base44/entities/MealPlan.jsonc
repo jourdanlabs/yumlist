@@ -11,6 +11,21 @@
       "title": "Planned date",
       "format": "date"
     },
+    "meal_type": {
+      "type": "string",
+      "title": "Meal",
+      "enum": [
+        "breakfast",
+        "lunch",
+        "dinner"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "purple"
+      ],
+      "default": "dinner"
+    },
     "recipe_id": {
       "type": "string",
       "title": "Recipe ID"

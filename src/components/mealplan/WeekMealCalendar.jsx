@@ -6,6 +6,7 @@ import { addDays, format, isSameDay, parseISO, startOfWeek } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import MealDayCard from "@/components/mealplan/MealDayCard";
 import AddMealDialog from "@/components/mealplan/AddMealDialog";
+import { mealTypeLabel } from "@/lib/mealTypes";
 
 export default function WeekMealCalendar({ familyId }) {
   const { toast } = useToast();
@@ -13,7 +14,7 @@ export default function WeekMealCalendar({ familyId }) {
   const [meals, setMeals] = useState([]);
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [pickerDate, setPickerDate] = useState(null);
+  const [picker, setPicker] = useState(null); // { date, mealType }
   const [saving, setSaving] = useState(false);
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
@@ -42,18 +43,22 @@ export default function WeekMealCalendar({ familyId }) {
   useEffect(() => { load(); }, [load]);
 
   const pickRecipe = async (recipe) => {
-    if (!pickerDate) return;
+    if (!picker) return;
     setSaving(true);
     try {
       const created = await base44.entities.MealPlan.create({
         family_id: familyId,
-        planned_date: pickerDate,
+        planned_date: picker.date,
+        meal_type: picker.mealType,
         recipe_id: recipe.id,
         recipe_title: recipe.title,
       });
       setMeals((prev) => [...prev, created]);
-      toast({ title: `Planned ${recipe.title}`, description: format(parseISO(pickerDate), "EEEE, MMM d") });
-      setPickerDate(null);
+      toast({
+        title: `Planned ${recipe.title}`,
+        description: `${mealTypeLabel(picker.mealType)} · ${format(parseISO(picker.date), "EEEE, MMM d")}`,
+      });
+      setPicker(null);
     } catch (e) {
       toast({ title: "Could not plan that meal", description: e.message, variant: "destructive" });
     } finally {
@@ -125,7 +130,7 @@ export default function WeekMealCalendar({ familyId }) {
                 day={day}
                 isToday={isSameDay(day, today)}
                 meals={meals.filter((m) => m.planned_date === iso)}
-                onAdd={setPickerDate}
+                onAdd={(date, mealType) => setPicker({ date, mealType })}
                 onRemove={removeMeal}
               />
             </div>
@@ -134,9 +139,10 @@ export default function WeekMealCalendar({ familyId }) {
       </div>
 
       <AddMealDialog
-        open={!!pickerDate}
-        onOpenChange={(next) => { if (!next && !saving) setPickerDate(null); }}
-        dateLabel={pickerDate ? format(parseISO(pickerDate), "EEEE, MMM d") : ""}
+        open={!!picker}
+        onOpenChange={(next) => { if (!next && !saving) setPicker(null); }}
+        mealLabel={mealTypeLabel(picker?.mealType)}
+        dateLabel={picker ? format(parseISO(picker.date), "EEEE, MMM d") : ""}
         recipes={recipes}
         onPick={pickRecipe}
         saving={saving}

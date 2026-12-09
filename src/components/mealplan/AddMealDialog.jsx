@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ChevronRight, Loader2, Search } from "lucide-react";
 import { Image } from "@/components/ui/image";
 
-export default function AddMealDialog({ open, onOpenChange, dateLabel, recipes, onPick, saving }) {
+export default function AddMealDialog({ open, onOpenChange, dateLabel, mealLabel, recipes, onPick, saving }) {
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
@@ -23,7 +23,9 @@ export default function AddMealDialog({ open, onOpenChange, dateLabel, recipes, 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>Cook what on {dateLabel}?</DialogTitle>
+          <DialogTitle>
+            {mealLabel ? `${mealLabel} on ${dateLabel}` : `Cook what on ${dateLabel}?`}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="relative">
