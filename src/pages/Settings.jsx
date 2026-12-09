@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/use-toast";
 import { openConsentBanner } from "@/lib/cookieConsent";
 import AgeRangeCard from "@/components/settings/AgeRangeCard";
 import FamilyRoleCard from "@/components/settings/FamilyRoleCard";
+import RepeatMealAlertCard from "@/components/settings/RepeatMealAlertCard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -167,6 +168,8 @@ export default function Settings() {
       <AgeRangeCard />
 
       <FamilyRoleCard />
+
+      <RepeatMealAlertCard />
 
       {/* Change password */}
       <Card>

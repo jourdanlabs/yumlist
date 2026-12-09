@@ -134,6 +134,12 @@
       "rls": {
         "write": false
       }
+    },
+    "meal_repeat_alert_days": {
+      "type": "number",
+      "title": "Repeat meal alert",
+      "description": "Warn when planning a meal already planned within this many days. 0 turns the alert off.",
+      "default": 7
     }
   },
   "required": [

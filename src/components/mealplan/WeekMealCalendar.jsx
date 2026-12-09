@@ -2,11 +2,22 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
-import { addDays, format, isSameDay, parseISO, startOfWeek } from "date-fns";
+import { addDays, format, isSameDay, parseISO, startOfWeek, subDays } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import MealDayCard from "@/components/mealplan/MealDayCard";
 import AddMealDialog from "@/components/mealplan/AddMealDialog";
 import { mealTypeLabel } from "@/lib/mealTypes";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function WeekMealCalendar({ familyId }) {
   const { toast } = useToast();
@@ -16,6 +27,8 @@ export default function WeekMealCalendar({ familyId }) {
   const [loading, setLoading] = useState(true);
   const [picker, setPicker] = useState(null); // { date, mealType }
   const [saving, setSaving] = useState(false);
+  const [repeatWarning, setRepeatWarning] = useState(null); // { recipe, target, repeats }
+  const { user } = useCurrentUser();
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
   const startStr = format(days[0], "yyyy-MM-dd");
@@ -42,28 +55,56 @@ export default function WeekMealCalendar({ familyId }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const pickRecipe = async (recipe) => {
-    if (!picker) return;
+  const createMeal = async (recipe, target) => {
     setSaving(true);
     try {
       const created = await base44.entities.MealPlan.create({
         family_id: familyId,
-        planned_date: picker.date,
-        meal_type: picker.mealType,
+        planned_date: target.date,
+        meal_type: target.mealType,
         recipe_id: recipe.id,
         recipe_title: recipe.title,
       });
       setMeals((prev) => [...prev, created]);
       toast({
         title: `Planned ${recipe.title}`,
-        description: `${mealTypeLabel(picker.mealType)} · ${format(parseISO(picker.date), "EEEE, MMM d")}`,
+        description: `${mealTypeLabel(target.mealType)} · ${format(parseISO(target.date), "EEEE, MMM d")}`,
       });
       setPicker(null);
+      setRepeatWarning(null);
     } catch (e) {
       toast({ title: "Could not plan that meal", description: e.message, variant: "destructive" });
     } finally {
       setSaving(false);
     }
+  };
+
+  const pickRecipe = async (recipe) => {
+    if (!picker) return;
+    const target = picker;
+    const days = Number(user?.meal_repeat_alert_days ?? 7);
+    if (Number.isFinite(days) && days > 0) {
+      try {
+        const result = await base44.entities.MealPlan.filter(
+          {
+            family_id: familyId,
+            recipe_id: recipe.id,
+            planned_date: { $gte: format(subDays(parseISO(target.date), days), "yyyy-MM-dd"), $lte: target.date },
+          },
+          "-planned_date",
+          10
+        );
+        const recent = Array.isArray(result) ? result : result?.items || [];
+        if (recent.length > 0) {
+          setRepeatWarning({ recipe, target, repeats: recent });
+          setPicker(null);
+          return;
+        }
+      } catch {
+        // If the repeat check fails, still let the meal be planned.
+      }
+    }
+    await createMeal(recipe, target);
   };
 
   const removeMeal = async (meal) => {
@@ -147,6 +188,40 @@ export default function WeekMealCalendar({ familyId }) {
         onPick={pickRecipe}
         saving={saving}
       />
+
+      <AlertDialog open={!!repeatWarning} onOpenChange={(next) => { if (!next) setRepeatWarning(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>You planned {repeatWarning?.recipe.title} recently</AlertDialogTitle>
+            <AlertDialogDescription>
+              {repeatWarning && (
+                <>
+                  It is already on the calendar for{" "}
+                  {repeatWarning.repeats
+                    .map(
+                      (m) =>
+                        `${format(parseISO(m.planned_date), "EEE, MMM d")} (${mealTypeLabel(m.meal_type)})`
+                    )
+                    .join(", ")}
+                  . Add it again?
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>Pick something else</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={saving}
+              onClick={() => {
+                if (!repeatWarning) return;
+                createMeal(repeatWarning.recipe, repeatWarning.target);
+              }}
+            >
+              Add anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }
