@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import SharedReactionList from "@/components/share/SharedReactionList";
 import SharedAllergyList from "@/components/share/SharedAllergyList";
 import SharedRecipeList from "@/components/share/SharedRecipeList";
 import SharedEventList from "@/components/share/SharedEventList";
+import SharedFamilyRecipeSearch from "@/components/share/SharedFamilyRecipeSearch";
 
 export default function SharedFamily() {
   const { familyId } = useParams();
@@ -26,6 +27,19 @@ export default function SharedFamily() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
+
+  // Their pantry likes, and everything they avoid (disliked items plus allergies).
+  const likedNames = useMemo(
+    () => new Set(likes.filter((l) => l.target_type === "item").map((l) => l.name).filter(Boolean)),
+    [likes]
+  );
+  const avoidNames = useMemo(
+    () => new Set([
+      ...dislikes.filter((d) => d.target_type === "item").map((d) => d.name),
+      ...allergies.map((a) => a.item_name),
+    ].filter(Boolean)),
+    [dislikes, allergies]
+  );
 
   useEffect(() => {
     let active = true;
@@ -111,7 +125,15 @@ export default function SharedFamily() {
           <SharedAllergyList items={allergies} />
         </TabsContent>
         <TabsContent value="recipes" className="mt-4">
-          <SharedRecipeList recipes={recipes} onCopy={copyRecipe} />
+          <div className="space-y-5">
+            <SharedFamilyRecipeSearch
+              familyId={myFam}
+              familyName={family?.name}
+              likedNames={likedNames}
+              avoidNames={avoidNames}
+            />
+            <SharedRecipeList recipes={recipes} onCopy={copyRecipe} />
+          </div>
         </TabsContent>
         <TabsContent value="events" className="mt-4">
           <SharedEventList events={events} />
