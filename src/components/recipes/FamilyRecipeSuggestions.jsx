@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, ChevronDown, ChefHat, Plus, X } from "lucide-react";
+import { Check, ChevronDown, ChefHat, Plus, X, AlertTriangle } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { ingredientMatch, ingredientMatchesLiked } from "@/lib/ingredientMatch";
 
@@ -12,6 +12,33 @@ export default function FamilyRecipeSuggestions({ familyId, likedNames, onSaved 
   const [suggestions, setSuggestions] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [avoidNames, setAvoidNames] = useState(new Set());
+
+  // Names the family dislikes or must avoid: disliked pantry items plus flagged allergies.
+  useEffect(() => {
+    if (!familyId) return;
+    let active = true;
+    Promise.all([
+      base44.entities.GroceryItem.filter({ family_id: familyId }),
+      base44.entities.Reaction.filter({ family_id: familyId, target_type: "item", reaction: "dislike" }),
+      base44.entities.AllergyFlag.filter({ family_id: familyId }),
+    ])
+      .then(([items, reactions, flags]) => {
+        const nameById = {};
+        (items || []).forEach((i) => { if (i.name) nameById[i.id] = i.name; });
+        const names = new Set();
+        (reactions || []).forEach((r) => {
+          const name = nameById[r.target_id];
+          if (name) names.add(name.toLowerCase());
+        });
+        (Array.isArray(flags) ? flags : flags?.items || []).forEach((f) => {
+          if (f.item_name) names.add(f.item_name.toLowerCase());
+        });
+        if (active) setAvoidNames(names);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [familyId]);
 
   useEffect(() => {
     if (!familyId) return;
@@ -68,13 +95,14 @@ export default function FamilyRecipeSuggestions({ familyId, likedNames, onSaved 
           <ChefHat className="w-4 h-4" /> Suggested by other families ({suggestions.length})
         </h2>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          Recipes another family thought you'd like, scored against your family's likes.
+          Recipes another family thought you'd like, scored against your family's likes, dislikes and allergies.
         </p>
       </div>
 
       {suggestions.map((s) => {
         const ingredients = (s.ingredients || []).filter(Boolean);
         const match = ingredientMatch(ingredients, likedNames);
+        const avoid = ingredientMatch(ingredients, avoidNames);
         const isOpen = openId === s.id;
         return (
           <Card key={s.id} className="border-dashed">
@@ -102,9 +130,19 @@ export default function FamilyRecipeSuggestions({ familyId, likedNames, onSaved 
                         ? "No ingredients listed"
                         : `${match.percent}% match`}
                     </Badge>
+                    {avoid.matched > 0 && (
+                      <Badge className="bg-red-100 text-red-800 border-red-300">
+                        {avoid.percent}% dislike or allergy match
+                      </Badge>
+                    )}
                     {hasLikes && match.total > 0 && (
                       <span className="text-xs text-muted-foreground">
                         {match.matched} of {match.total} ingredients match your family's likes
+                      </span>
+                    )}
+                    {avoid.matched > 0 && (
+                      <span className="text-xs text-red-700">
+                        {avoid.matched} of {avoid.total} ingredients are on your avoid list
                       </span>
                     )}
                   </div>
@@ -133,10 +171,15 @@ export default function FamilyRecipeSuggestions({ familyId, likedNames, onSaved 
                       <ul className="space-y-0.5 text-sm">
                         {ingredients.map((ing, i) => {
                           const hit = ingredientMatchesLiked(ing, likedNames);
+                          const clash = ingredientMatchesLiked(ing, avoidNames);
                           return (
                             <li key={i} className="flex items-start gap-1.5">
-                              <Check className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${hit ? "text-green-600" : "text-transparent"}`} />
-                              <span className={hit ? "" : "text-muted-foreground"}>{ing}</span>
+                              {clash ? (
+                                <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-red-600" />
+                              ) : (
+                                <Check className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${hit ? "text-green-600" : "text-transparent"}`} />
+                              )}
+                              <span className={clash ? "text-red-700" : hit ? "" : "text-muted-foreground"}>{ing}</span>
                             </li>
                           );
                         })}
