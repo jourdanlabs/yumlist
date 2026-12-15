@@ -115,6 +115,15 @@ export default function SharedFamily() {
           <TabsTrigger value="events"><CalendarDays className="w-4 h-4 mr-1" /> Events ({events.length})</TabsTrigger>
         </TabsList>
 
+        <div className="mt-4">
+          <SharedFamilyRecipeSearch
+            familyId={myFam}
+            familyName={family?.name}
+            likedNames={likedNames}
+            avoidNames={avoidNames}
+          />
+        </div>
+
         <TabsContent value="likes" className="mt-4">
           <SharedReactionList items={likes} kind="like" />
         </TabsContent>
@@ -125,15 +134,7 @@ export default function SharedFamily() {
           <SharedAllergyList items={allergies} />
         </TabsContent>
         <TabsContent value="recipes" className="mt-4">
-          <div className="space-y-5">
-            <SharedFamilyRecipeSearch
-              familyId={myFam}
-              familyName={family?.name}
-              likedNames={likedNames}
-              avoidNames={avoidNames}
-            />
-            <SharedRecipeList recipes={recipes} onCopy={copyRecipe} />
-          </div>
+          <SharedRecipeList recipes={recipes} onCopy={copyRecipe} />
         </TabsContent>
         <TabsContent value="events" className="mt-4">
           <SharedEventList events={events} />
