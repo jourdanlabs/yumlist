@@ -48,12 +48,14 @@ export default async function (req) {
         user_id: score.user_id,
         user_name: score.user_name || 'Family member',
         total_correct: 0,
+        total_answered: 0,
         rounds: 0,
         best: 0,
       };
       if (score.user_name) entry.user_name = score.user_name;
       const correct = Number(score.correct) || 0;
       entry.total_correct += correct;
+      entry.total_answered += Number(score.total) || 0;
       entry.rounds += 1;
       entry.best = Math.max(entry.best, correct);
       members.set(key, entry);

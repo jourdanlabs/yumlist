@@ -76,6 +76,7 @@ export default function QuizLeaderboard({ refreshKey = 0 }) {
         <ol className="space-y-1.5">
           {rows.map((row, i) => {
             const isMe = row.user_id === me;
+            const pct = row.total_answered > 0 ? Math.round((row.total_correct / row.total_answered) * 100) : 0;
             return (
               <li
                 key={`${row.user_id}-${row.familyName}`}
@@ -93,14 +94,19 @@ export default function QuizLeaderboard({ refreshKey = 0 }) {
                     {row.familyName} · {row.rounds} {row.rounds === 1 ? "round" : "rounds"} · best {row.best}
                   </div>
                 </div>
-                <span className="text-sm font-semibold shrink-0">{row.total_correct}</span>
+                <span className="text-right shrink-0">
+                  <span className="block text-sm font-semibold">{pct}%</span>
+                  <span className="block text-[11px] text-muted-foreground">
+                    {row.total_correct}/{row.total_answered}
+                  </span>
+                </span>
               </li>
             );
           })}
         </ol>
       )}
       <p className="text-xs text-muted-foreground">
-        Ranked by total correct answers across every round played.
+        Ranked by total correct answers. The percentage is how many questions they got right.
       </p>
     </div>
   );
