@@ -9,6 +9,7 @@ import ShareWithFriendsCard from "@/components/share/ShareWithFriendsCard";
 import ReceivedShares from "@/components/share/ReceivedShares";
 import SharedMealCalendars from "@/components/share/SharedMealCalendars";
 import SuggestRecipeCard from "@/components/share/SuggestRecipeCard";
+import CollapsibleList from "@/components/share/CollapsibleList";
 import { buildTasteSummary } from "@/lib/shareText";
 
 const lower = (value) => (value || "").trim().toLowerCase();
@@ -192,19 +193,17 @@ export default function Share() {
                 : `${scopeName} hasn't liked anything yet.`}
             </p>
           ) : (
-            <div className="grid sm:grid-cols-2 gap-3 text-sm">
-              <div>
-                <div className="font-medium mb-1">Items ({scoped.likes.items.length})</div>
+            <div className="grid sm:grid-cols-2 gap-x-3 gap-y-1 text-sm">
+              <CollapsibleList title="Items" count={scoped.likes.items.length}>
                 <ul className="text-muted-foreground space-y-0.5">
                   {scoped.likes.items.map((i) => <li key={i.id}>• {i.name}</li>)}
                 </ul>
-              </div>
-              <div>
-                <div className="font-medium mb-1">Recipes ({scoped.likes.recipes.length})</div>
+              </CollapsibleList>
+              <CollapsibleList title="Recipes" count={scoped.likes.recipes.length}>
                 <ul className="text-muted-foreground space-y-0.5">
                   {scoped.likes.recipes.map((r) => <li key={r.id}>• {r.title}</li>)}
                 </ul>
-              </div>
+              </CollapsibleList>
             </div>
           )}
         </CardContent>
@@ -224,24 +223,21 @@ export default function Share() {
                 : `Nothing on ${scopeName}'s avoid list yet.`}
             </p>
           ) : (
-            <div className="space-y-4 text-sm">
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div>
-                  <div className="font-medium mb-1">Items ({scoped.dislikes.items.length})</div>
+            <div className="space-y-1 text-sm">
+              <div className="grid sm:grid-cols-2 gap-x-3">
+                <CollapsibleList title="Items" count={scoped.dislikes.items.length}>
                   <ul className="text-muted-foreground space-y-0.5">
                     {scoped.dislikes.items.map((i) => <li key={i.id}>• {i.name}</li>)}
                   </ul>
-                </div>
-                <div>
-                  <div className="font-medium mb-1">Recipes ({scoped.dislikes.recipes.length})</div>
+                </CollapsibleList>
+                <CollapsibleList title="Recipes" count={scoped.dislikes.recipes.length}>
                   <ul className="text-muted-foreground space-y-0.5">
                     {scoped.dislikes.recipes.map((r) => <li key={r.id}>• {r.title}</li>)}
                   </ul>
-                </div>
+                </CollapsibleList>
               </div>
 
-              <div>
-                <div className="font-medium mb-1">Allergies & sensitivities ({scoped.avoid.length})</div>
+              <CollapsibleList title="Allergies & sensitivities" count={scoped.avoid.length}>
                 {scoped.avoid.length === 0 ? (
                   <p className="text-muted-foreground">None flagged.</p>
                 ) : (
@@ -260,7 +256,7 @@ export default function Share() {
                     ))}
                   </ul>
                 )}
-              </div>
+              </CollapsibleList>
             </div>
           )}
         </CardContent>
