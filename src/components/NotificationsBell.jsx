@@ -24,13 +24,14 @@ function timeAgo(dateStr) {
 }
 
 async function fetchNotifications(familyId, userId, userName) {
-  const [members, reactions, allItems, recipes, storeNotices, suggestions] = await Promise.all([
+  const [members, reactions, allItems, recipes, storeNotices, suggestions, familySuggestions] = await Promise.all([
     base44.entities.User.filter({ family_id: familyId }),
     base44.entities.Reaction.filter({ family_id: familyId }, "-created_date", 30),
     base44.entities.GroceryItem.filter({ family_id: familyId }, "-created_date"),
     base44.entities.Recipe.filter({ family_id: familyId }),
     base44.entities.StoreNotice.filter({ family_id: familyId }, "-created_date", 20),
     base44.entities.RecipeSuggestion.filter({ family_id: familyId, status: "active" }, "-created_date", 20),
+    base44.entities.FamilyRecipeSuggestion.filter({ to_family_id: familyId, status: "active" }, "-created_date", 20),
   ]);
 
   const memberName = (id) => {
@@ -78,6 +79,17 @@ async function fetchNotifications(familyId, userId, userName) {
       date: s.created_date,
     }));
 
+  // Recipes suggested by connected families.
+  const familySuggestionNotifs = familySuggestions.map((s) => ({
+    id: `famsug-${s.id}`,
+    type: "family-suggestion",
+    who: s.from_family_name || "Another family",
+    verb: "suggested",
+    target: s.recipe_title,
+    targetLabel: "recipe",
+    date: s.created_date,
+  }));
+
   // One notice per recipe whose ingredients someone checked off as bought.
   const boughtByRecipe = {};
   if (userName) {
@@ -117,7 +129,14 @@ async function fetchNotifications(familyId, userId, userName) {
       date: s.created_date,
     }));
 
-  return [...reactionNotifs, ...suggestionNotifs, ...requestNotifs, ...storeNotifs, ...boughtNotifs]
+  return [
+    ...reactionNotifs,
+    ...suggestionNotifs,
+    ...familySuggestionNotifs,
+    ...requestNotifs,
+    ...storeNotifs,
+    ...boughtNotifs,
+  ]
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     .slice(0, 20);
 }
