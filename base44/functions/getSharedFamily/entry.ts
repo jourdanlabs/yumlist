@@ -39,6 +39,7 @@ export default async function(req) {
 
     // Reactions store the voted item/recipe id, so resolve the name on the target family's data.
     const itemNames = new Map(items.map((it) => [it.id, it.name]));
+    const itemCategories = new Map(items.map((it) => [it.id, it.category || 'Uncategorized']));
     const recipeTitles = new Map(recipes.map((r) => [r.id, r.title]));
     const nameFor = (r) =>
       r.target_type === 'item' ? itemNames.get(r.target_id) : recipeTitles.get(r.target_id);
@@ -53,6 +54,9 @@ export default async function(req) {
           id: key,
           name: nameFor(r),
           target_type: r.target_type,
+          category: r.target_type === 'item'
+            ? (itemCategories.get(r.target_id) || 'Uncategorized')
+            : 'Recipes',
           reaction: r.reaction,
           members: [],
         };
@@ -60,7 +64,7 @@ export default async function(req) {
         voteMap.set(key, entry);
       });
     const votes = [...voteMap.values()].map((v) => ({
-      id: v.id, name: v.name, target_type: v.target_type,
+      id: v.id, name: v.name, target_type: v.target_type, category: v.category,
       reaction: v.reaction, member_name: v.members.join(', '),
     }));
 
