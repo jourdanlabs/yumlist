@@ -6,7 +6,7 @@ export default async function (req) {
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const myFamilyId = user?.data?.family_id;
+    const myFamilyId = user?.family_id;
     if (!myFamilyId) return Response.json({ families: [], me: user.id });
 
     // Only trust accepted connections the other family consented to: the FamilyShare
