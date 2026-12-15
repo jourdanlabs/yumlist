@@ -11,7 +11,7 @@ const asList = (value) => {
   return [];
 };
 
-export default function SharedRecipeList({ recipes, copiedId, onCopy }) {
+export default function SharedRecipeList({ recipes, onCopy }) {
   const [openKey, setOpenKey] = useState(null);
 
   if (recipes.length === 0) {
@@ -26,6 +26,7 @@ export default function SharedRecipeList({ recipes, copiedId, onCopy }) {
         const key = r.id || `recipe-${index}`;
         const isOpen = openKey === key;
         const ingredients = asList(r.ingredients);
+        const saved = Boolean(r.already_saved);
         const toggle = () => setOpenKey(isOpen ? null : key);
 
         return (
@@ -55,10 +56,11 @@ export default function SharedRecipeList({ recipes, copiedId, onCopy }) {
                   <Button
                     size="sm"
                     variant="secondary"
+                    disabled={saved}
                     onClick={(e) => { e.stopPropagation(); onCopy(r); }}
                   >
-                    {copiedId === r.id ? <Check className="w-4 h-4 mr-1" /> : <Copy className="w-4 h-4 mr-1" />}
-                    {copiedId === r.id ? "Copied" : "Copy"}
+                    {saved ? <Check className="w-4 h-4 mr-1" /> : <Copy className="w-4 h-4 mr-1" />}
+                    {saved ? "In your recipes" : "Copy"}
                   </Button>
                   <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); toggle(); }}>
                     {isOpen ? "Hide" : "View"}

@@ -26,7 +26,6 @@ export default function SharedFamily() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [allowed, setAllowed] = useState(false);
-  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -53,13 +52,13 @@ export default function SharedFamily() {
   }, [myFam, familyId]);
 
   const copyRecipe = async (r) => {
+    if (r.already_saved) return;
     try {
       await base44.entities.Recipe.create({
         title: r.title, ingredients: r.ingredients || [], instructions: r.instructions || "",
         image_url: r.image_url || "", source: r.source || "Shared", family_id: myFam,
       });
-      setCopiedId(r.id);
-      setTimeout(() => setCopiedId(null), 1500);
+      setRecipes((prev) => prev.map((x) => (x.id === r.id ? { ...x, already_saved: true } : x)));
       toast({ title: `Copied ${r.title} to your recipes` });
     } catch {
       toast({ title: "Copy failed", variant: "destructive" });
@@ -112,7 +111,7 @@ export default function SharedFamily() {
           <SharedAllergyList items={allergies} />
         </TabsContent>
         <TabsContent value="recipes" className="mt-4">
-          <SharedRecipeList recipes={recipes} copiedId={copiedId} onCopy={copyRecipe} />
+          <SharedRecipeList recipes={recipes} onCopy={copyRecipe} />
         </TabsContent>
         <TabsContent value="events" className="mt-4">
           <SharedEventList events={events} />
