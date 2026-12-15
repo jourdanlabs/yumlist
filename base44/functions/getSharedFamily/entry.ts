@@ -27,24 +27,59 @@ export default async function(req) {
       return Response.json({ allowed: false });
     }
 
-    const [fam, items, recipes] = await Promise.all([
+    const today = new Date().toISOString().slice(0, 10);
+    const [fam, recipes, reactions, flags, events, items] = await Promise.all([
       base44.asServiceRole.entities.Family.get(targetId).catch(() => null),
-      base44.asServiceRole.entities.GroceryItem.filter({ family_id: targetId }, '-created_date', 100),
       base44.asServiceRole.entities.Recipe.filter({ family_id: targetId }, '-created_date', 100),
+      base44.asServiceRole.entities.Reaction.filter({ family_id: targetId }, '-created_date', 300),
+      base44.asServiceRole.entities.AllergyFlag.filter({ family_id: targetId }, '-created_date', 100),
+      base44.asServiceRole.entities.PartyEvent.filter({ family_id: targetId }, 'event_date', 100),
+      base44.asServiceRole.entities.GroceryItem.filter({ family_id: targetId }, '-created_date', 200),
     ]);
+
+    // Reactions store the voted item/recipe id, so resolve the name on the target family's data.
+    const itemNames = new Map(items.map((it) => [it.id, it.name]));
+    const recipeTitles = new Map(recipes.map((r) => [r.id, r.title]));
+    const nameFor = (r) =>
+      r.target_type === 'item' ? itemNames.get(r.target_id) : recipeTitles.get(r.target_id);
+
+    // One row per voted item/recipe, with every member who voted that way.
+    const voteMap = new Map();
+    reactions
+      .filter((r) => (r.reaction === 'like' || r.reaction === 'dislike') && nameFor(r))
+      .forEach((r) => {
+        const key = `${r.reaction}:${r.target_id}`;
+        const entry = voteMap.get(key) || {
+          id: key,
+          name: nameFor(r),
+          target_type: r.target_type,
+          reaction: r.reaction,
+          members: [],
+        };
+        if (r.member_name && !entry.members.includes(r.member_name)) entry.members.push(r.member_name);
+        voteMap.set(key, entry);
+      });
+    const votes = [...voteMap.values()].map((v) => ({
+      id: v.id, name: v.name, target_type: v.target_type,
+      reaction: v.reaction, member_name: v.members.join(', '),
+    }));
 
     return Response.json({
       allowed: true,
       family: fam ? { id: fam.id, name: fam.name } : null,
-      items: items.map((it) => ({
-        id: it.id, name: it.name, brand: it.brand, barcode: it.barcode,
-        image_url: it.image_url, category: it.category,
-        quantity: it.quantity, unit: it.unit, expiration_date: it.expiration_date,
+      likes: votes.filter((v) => v.reaction === 'like'),
+      dislikes: votes.filter((v) => v.reaction === 'dislike'),
+      allergies: flags.map((f) => ({
+        id: f.id, item_name: f.item_name, flag_type: f.flag_type,
+        severity: f.severity, member_name: f.member_name || '', notes: f.notes || '',
       })),
       recipes: recipes.map((r) => ({
         id: r.id, title: r.title, ingredients: r.ingredients,
         instructions: r.instructions, image_url: r.image_url, source: r.source,
       })),
+      events: events
+        .filter((e) => e.event_date && e.event_date >= today)
+        .map((e) => ({ id: e.id, name: e.name, event_date: e.event_date })),
     });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
