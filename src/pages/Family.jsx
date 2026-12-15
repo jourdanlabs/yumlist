@@ -140,6 +140,7 @@ export default function Family() {
             )}
           </CardContent>
         </Card>
+        <FamilySharing />
         <FamilyPhotoCard
           family={family}
           photoUrl={photoUrl}
@@ -157,7 +158,6 @@ export default function Family() {
         <AddMemberCard onAdded={() => {
           base44.entities.User.filter({ family_id: user.family_id }).then(setMembers).catch(() => {});
         }} />
-        <FamilySharing />
         <Button variant="outline" className="w-full text-destructive" onClick={leave} disabled={busy}>
           Leave family
         </Button>
