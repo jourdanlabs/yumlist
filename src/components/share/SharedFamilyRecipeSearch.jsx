@@ -19,9 +19,15 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
   const [saved, setSaved] = useState([]);
   const [openId, setOpenId] = useState(null);
 
-  const fit = (recipe) =>
-    ingredientMatch(recipe.ingredients, likedNames).percent -
-    ingredientMatch(recipe.ingredients, avoidNames).percent;
+  // Highest like match first; on a tie, the recipe with fewer dislikes/allergies wins.
+  const sortByMatch = (list) =>
+    [...list].sort(
+      (a, b) =>
+        ingredientMatch(b.ingredients, likedNames).percent -
+          ingredientMatch(a.ingredients, likedNames).percent ||
+        ingredientMatch(a.ingredients, avoidNames).percent -
+          ingredientMatch(b.ingredients, avoidNames).percent
+    );
 
   const search = async () => {
     const q = query.trim();
@@ -30,7 +36,7 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
     try {
       const res = await base44.functions.invoke("searchRecipes", { query: q });
       const list = res.data?.recipes || [];
-      setResults([...list].sort((a, b) => fit(b) - fit(a)));
+      setResults(sortByMatch(list));
       setSaved([]);
       setOpenId(null);
     } catch {
@@ -65,7 +71,7 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
       <CardHeader className="pb-3">
         <CardTitle className="text-base">Find a new recipe for {familyName || "them"}</CardTitle>
         <CardDescription>
-          Searches new recipes online and scores each one against their likes, dislikes and allergies.
+          Searches new recipes online and scores each one against their likes, dislikes and allergies. Results are sorted by highest like match.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
