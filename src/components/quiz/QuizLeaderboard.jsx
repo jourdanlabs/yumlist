@@ -5,7 +5,7 @@ import { Loader2, Trophy } from "lucide-react";
 export default function QuizLeaderboard({ refreshKey = 0 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [scope, setScope] = useState("family");
+  const [scope, setScope] = useState("all");
 
   useEffect(() => {
     let active = true;
