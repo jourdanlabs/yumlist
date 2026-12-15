@@ -9,6 +9,7 @@ import { useReactions } from "@/hooks/useReactions";
 import { useActingMember } from "@/hooks/useActingMember";
 import ActingAsBar from "@/components/ActingAsBar";
 import ItemCard from "@/components/ItemCard";
+import CategoryGroup from "@/components/pantry/CategoryGroup";
 import AddItemDialog from "@/components/AddItemDialog";
 import StarterPantryDialog from "@/components/StarterPantryDialog";
 import ScanReceiptDialog from "@/components/ScanReceiptDialog";
@@ -205,11 +206,12 @@ export default function Items() {
       ) : (
         <div className="space-y-6 sm:space-y-8">
           {categories.map((cat) => (
-            <div key={cat}>
-              <h2 className="font-heading text-base sm:text-lg font-semibold mb-2 sm:mb-3 flex items-center gap-2">
-                {cat}
-                <span className="text-xs sm:text-sm font-normal text-muted-foreground">({grouped[cat].length})</span>
-              </h2>
+            <CategoryGroup
+              key={`${cat}-${query ? "search" : "browse"}`}
+              title={cat}
+              count={grouped[cat].length}
+              defaultOpen={!!query}
+            >
               <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
                 {grouped[cat].map((item) => (
                   <ItemCard
@@ -228,7 +230,7 @@ export default function Items() {
                   />
                 ))}
               </div>
-            </div>
+            </CategoryGroup>
           ))}
         </div>
       )}
