@@ -16,6 +16,7 @@ import RecipeSuggestions from "@/components/RecipeSuggestions";
 import RecipeFilters from "@/components/RecipeFilters";
 import SuggestionBoard from "@/components/SuggestionBoard";
 import FamilyRecipeSuggestions from "@/components/recipes/FamilyRecipeSuggestions";
+import ShareRecipeDialog from "@/components/recipes/ShareRecipeDialog";
 import FindRecipesDialog from "@/components/recipes/FindRecipesDialog";
 import { useDiets } from "@/hooks/useDiets";
 import { useRecalls } from "@/hooks/useRecalls";
@@ -42,6 +43,7 @@ export default function Recipes() {
   const [itemLikes, setItemLikes] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [visibleCount, setVisibleCount] = useState(30);
+  const [shareRecipe, setShareRecipe] = useState(null);
 
   useEffect(() => {
     if (!familyId) return;
@@ -372,6 +374,7 @@ export default function Recipes() {
                     onDelete={() => handleDelete(recipe)}
                     onRequest={() => handleRequest(recipe)}
                     onSuggest={() => handleSuggest(recipe)}
+                    onShare={() => setShareRecipe(recipe)}
                     requestedBy={requestersFor(recipe)}
                     alreadySuggested={suggestions.some((s) => s.recipe_id === recipe.id)}
                     dietConflicts={dietConflicts(myDiets, recipe.title, (recipe.ingredients || []).join(" ")).map((d) => d.name)}
@@ -406,6 +409,13 @@ export default function Recipes() {
         onOpenChange={setAddOpen}
         familyId={familyId}
         onAdded={() => { load(); reloadReactions(); }}
+      />
+
+      <ShareRecipeDialog
+        open={!!shareRecipe}
+        onOpenChange={(o) => { if (!o) setShareRecipe(null); }}
+        recipe={shareRecipe}
+        familyId={familyId}
       />
     </div>
   );

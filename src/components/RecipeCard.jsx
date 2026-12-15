@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Image } from "@/components/ui/image";
-import { Trash2, ChevronDown, ShoppingCart, Megaphone } from "lucide-react";
+import { Trash2, ChevronDown, ShoppingCart, Megaphone, Share2 } from "lucide-react";
 import ReactionBar from "@/components/ReactionBar";
 import RecipeRating from "@/components/recipes/RecipeRating";
 import DietBadge from "@/components/diets/DietBadge";
 import RecallBadge from "@/components/RecallBadge";
 import { cn } from "@/lib/utils";
 
-export default function RecipeCard({ recipe, counts, onReact, onDelete, onRequest, onSuggest, alreadySuggested, dietConflicts = [], recall, onDismissRecall, requestedBy = [], rating = { count: 0, average: 0, myRating: 0 }, onRate }) {
+export default function RecipeCard({ recipe, counts, onReact, onDelete, onRequest, onSuggest, onShare, alreadySuggested, dietConflicts = [], recall, onDismissRecall, requestedBy = [], rating = { count: 0, average: 0, myRating: 0 }, onRate }) {
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState(false);
   return (
@@ -69,8 +69,17 @@ export default function RecipeCard({ recipe, counts, onReact, onDelete, onReques
               <ChevronDown className={cn("w-4 h-4 transition-transform", open && "rotate-180")} />
             </button>
           </div>
-          {(onRequest || onSuggest) && (
-            <div className="mt-3 flex gap-2">
+          {(onRequest || onSuggest || onShare) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {onShare && (
+                <button
+                  onClick={onShare}
+                  className="flex-1 min-w-[88px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border transition-colors min-h-[44px] bg-card text-foreground border-border hover:bg-muted"
+                >
+                  <Share2 className="w-4 h-4" />
+                  Share
+                </button>
+              )}
               {onSuggest && (
                 <button
                   onClick={onSuggest}
