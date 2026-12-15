@@ -3,8 +3,16 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Copy, Check, ChevronDown } from "lucide-react";
 
+const asList = (value) => {
+  if (Array.isArray(value)) return value.filter(Boolean);
+  if (typeof value === "string" && value.trim()) {
+    return value.split("\n").map((s) => s.trim()).filter(Boolean);
+  }
+  return [];
+};
+
 export default function SharedRecipeList({ recipes, copiedId, onCopy }) {
-  const [openId, setOpenId] = useState(null);
+  const [openKey, setOpenKey] = useState(null);
 
   if (recipes.length === 0) {
     return (
@@ -14,34 +22,47 @@ export default function SharedRecipeList({ recipes, copiedId, onCopy }) {
 
   return (
     <div className="space-y-2">
-      {recipes.map((r) => {
-        const isOpen = openId === r.id;
+      {recipes.map((r, index) => {
+        const key = r.id || `recipe-${index}`;
+        const isOpen = openKey === key;
+        const ingredients = asList(r.ingredients);
+        const toggle = () => setOpenKey(isOpen ? null : key);
+
         return (
-          <Card key={r.id}>
+          <Card
+            key={key}
+            className="cursor-pointer transition-colors hover:border-primary/40"
+            onClick={toggle}
+            role="button"
+            tabIndex={0}
+            aria-expanded={isOpen}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle();
+              }
+            }}
+          >
             <CardContent className="py-3 px-4 space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setOpenId(isOpen ? null : r.id)}
-                  className="min-w-0 flex-1 text-left"
-                >
+                <div className="min-w-0">
                   <div className="font-medium text-sm truncate">{r.title}</div>
                   <div className="text-xs text-muted-foreground truncate">
-                    {(r.ingredients || []).length} ingredients{r.source ? ` · ${r.source}` : ""}
+                    {ingredients.length} ingredients{r.source ? ` · ${r.source}` : ""}
                   </div>
-                </button>
+                </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button size="sm" variant="secondary" onClick={() => onCopy(r)}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={(e) => { e.stopPropagation(); onCopy(r); }}
+                  >
                     {copiedId === r.id ? <Check className="w-4 h-4 mr-1" /> : <Copy className="w-4 h-4 mr-1" />}
                     {copiedId === r.id ? "Copied" : "Copy"}
                   </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setOpenId(isOpen ? null : r.id)}
-                    aria-label={isOpen ? "Hide recipe" : "Show recipe"}
-                  >
-                    <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                  <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); toggle(); }}>
+                    {isOpen ? "Hide" : "View"}
+                    <ChevronDown className={`w-4 h-4 ml-1 transition-transform ${isOpen ? "rotate-180" : ""}`} />
                   </Button>
                 </div>
               </div>
@@ -50,11 +71,11 @@ export default function SharedRecipeList({ recipes, copiedId, onCopy }) {
                 <div className="space-y-3 border-t border-border pt-3">
                   <div>
                     <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1">Ingredients</div>
-                    {(r.ingredients || []).length === 0 ? (
+                    {ingredients.length === 0 ? (
                       <p className="text-sm text-muted-foreground">No ingredients listed.</p>
                     ) : (
                       <ul className="list-disc pl-5 space-y-0.5 text-sm">
-                        {r.ingredients.map((ing, i) => <li key={i}>{ing}</li>)}
+                        {ingredients.map((ing, i) => <li key={i}>{ing}</li>)}
                       </ul>
                     )}
                   </div>
