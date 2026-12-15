@@ -8,6 +8,7 @@ import TasteScopePicker from "@/components/share/TasteScopePicker";
 import ShareWithFriendsCard from "@/components/share/ShareWithFriendsCard";
 import ReceivedShares from "@/components/share/ReceivedShares";
 import SharedMealCalendars from "@/components/share/SharedMealCalendars";
+import SuggestRecipeCard from "@/components/share/SuggestRecipeCard";
 import { buildTasteSummary } from "@/lib/shareText";
 
 const lower = (value) => (value || "").trim().toLowerCase();
@@ -266,6 +267,14 @@ export default function Share() {
       </Card>
 
       <SharedMealCalendars />
+
+      <SuggestRecipeCard
+        familyId={user?.family_id}
+        recipes={recipes}
+        likedRecipeIds={reactions
+          .filter((r) => r.target_type === "recipe" && r.reaction === "like")
+          .map((r) => r.target_id)}
+      />
 
       <ShareWithFriendsCard
         recipes={recipes}

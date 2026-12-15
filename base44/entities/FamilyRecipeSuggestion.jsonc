@@ -1,0 +1,126 @@
+{
+  "name": "FamilyRecipeSuggestion",
+  "type": "object",
+  "properties": {
+    "from_family_id": {
+      "type": "string",
+      "title": "From family ID"
+    },
+    "from_family_name": {
+      "type": "string",
+      "title": "From family"
+    },
+    "to_family_id": {
+      "type": "string",
+      "title": "To family ID"
+    },
+    "source_recipe_id": {
+      "type": "string",
+      "title": "Original recipe ID"
+    },
+    "recipe_title": {
+      "type": "string",
+      "title": "Recipe title"
+    },
+    "ingredients": {
+      "type": "array",
+      "title": "Ingredients",
+      "items": {
+        "type": "string"
+      }
+    },
+    "instructions": {
+      "type": "string",
+      "title": "Instructions"
+    },
+    "image_url": {
+      "type": "string",
+      "title": "Image URL"
+    },
+    "source": {
+      "type": "string",
+      "title": "Source"
+    },
+    "suggested_by_name": {
+      "type": "string",
+      "title": "Suggested by"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "active",
+        "saved",
+        "dismissed"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "gray"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "from_family_id",
+    "to_family_id",
+    "recipe_title",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.from_family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.from_family_id": "{{user.data.family_id}}"
+        },
+        {
+          "data.to_family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.to_family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.from_family_id": "{{user.data.family_id}}"
+        },
+        {
+          "data.to_family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -15,6 +15,7 @@ import AddRecipeDialog from "@/components/AddRecipeDialog";
 import RecipeSuggestions from "@/components/RecipeSuggestions";
 import RecipeFilters from "@/components/RecipeFilters";
 import SuggestionBoard from "@/components/SuggestionBoard";
+import FamilyRecipeSuggestions from "@/components/recipes/FamilyRecipeSuggestions";
 import FindRecipesDialog from "@/components/recipes/FindRecipesDialog";
 import { useDiets } from "@/hooks/useDiets";
 import { useRecalls } from "@/hooks/useRecalls";
@@ -324,6 +325,12 @@ export default function Recipes() {
               onSaved={load}
             />
           )}
+
+          <FamilyRecipeSuggestions
+            familyId={familyId}
+            likedNames={allLikedNames}
+            onSaved={() => { load(); reloadReactions(); }}
+          />
 
           <SuggestionBoard
             suggestions={suggestions}
