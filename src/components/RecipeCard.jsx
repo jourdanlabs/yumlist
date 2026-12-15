@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Image } from "@/components/ui/image";
 import { Trash2, ChevronDown, ShoppingCart, Megaphone } from "lucide-react";
 import ReactionBar from "@/components/ReactionBar";
+import RecipeRating from "@/components/recipes/RecipeRating";
 import DietBadge from "@/components/diets/DietBadge";
 import RecallBadge from "@/components/RecallBadge";
 import { cn } from "@/lib/utils";
 
-export default function RecipeCard({ recipe, counts, onReact, onDelete, onRequest, onSuggest, alreadySuggested, dietConflicts = [], recall, onDismissRecall, requestedBy = [] }) {
+export default function RecipeCard({ recipe, counts, onReact, onDelete, onRequest, onSuggest, alreadySuggested, dietConflicts = [], recall, onDismissRecall, requestedBy = [], rating = { count: 0, average: 0, myRating: 0 }, onRate }) {
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState(false);
   return (
@@ -25,6 +26,14 @@ export default function RecipeCard({ recipe, counts, onReact, onDelete, onReques
               <h3 className="text-sm md:text-base font-medium break-words">{recipe.title}</h3>
               {recipe.source && <p className="text-xs sm:text-sm text-muted-foreground truncate">From {recipe.source}</p>}
               <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">{(recipe.ingredients || []).length} ingredients</p>
+              {onRate && (
+                <RecipeRating
+                  count={rating.count}
+                  average={rating.average}
+                  myRating={rating.myRating}
+                  onRate={onRate}
+                />
+              )}
               {requestedBy.length > 0 && (
                 <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 flex items-center gap-1">
                   <ShoppingCart className="w-3.5 h-3.5 flex-shrink-0" />

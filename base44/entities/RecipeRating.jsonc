@@ -1,0 +1,88 @@
+{
+  "name": "RecipeRating",
+  "type": "object",
+  "properties": {
+    "family_id": {
+      "type": "string",
+      "title": "Family ID"
+    },
+    "recipe_id": {
+      "type": "string",
+      "title": "Recipe ID"
+    },
+    "recipe_title": {
+      "type": "string",
+      "title": "Recipe title"
+    },
+    "rating": {
+      "type": "number",
+      "title": "Stars",
+      "minimum": 1,
+      "maximum": 5
+    },
+    "member_id": {
+      "type": "string",
+      "title": "Member ID",
+      "description": "Set when a family member rated on behalf of a kid without an account."
+    },
+    "member_name": {
+      "type": "string",
+      "title": "Member name"
+    }
+  },
+  "required": [
+    "family_id",
+    "recipe_id",
+    "rating"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "data.family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "data.family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.family_id": "{{user.data.family_id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

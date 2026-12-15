@@ -6,6 +6,7 @@ import { Plus, Search, Sparkles, Salad } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
+import { useRecipeRatings } from "@/hooks/useRecipeRatings";
 import { useActingMember } from "@/hooks/useActingMember";
 import ActingAsBar from "@/components/ActingAsBar";
 import { normalizeCategory } from "@/lib/groceryCategories";
@@ -23,6 +24,7 @@ export default function Recipes() {
   const { user } = useCurrentUser();
   const familyId = user?.family_id;
   const { countsFor, react, reload: reloadReactions } = useReactions(familyId, "recipe", user?.id);
+  const { ratingFor, rate, reload: reloadRatings } = useRecipeRatings(familyId, user?.id);
   const { minors, actingId, setActingId, actingMember } = useActingMember(familyId, user);
   const { myDiets } = useDiets(familyId, user?.id);
   const { alerts: recallAlerts, dismiss: dismissRecall } = useRecalls(familyId);
@@ -104,7 +106,7 @@ export default function Recipes() {
   useEffect(() => { load(); loadSuggestions(); }, [familyId]);
 
   useEffect(() => {
-    const handler = () => { load(); loadSuggestions(); };
+    const handler = () => { load(); loadSuggestions(); reloadRatings(); };
     window.addEventListener("app:refresh", handler);
     return () => window.removeEventListener("app:refresh", handler);
   }, [familyId]);
@@ -159,6 +161,14 @@ export default function Recipes() {
       await base44.entities.RecipeSuggestion.update(suggestionId, { status: "shopped" });
       loadSuggestions();
     } catch (e) {}
+  };
+
+  const handleRate = async (recipe, value) => {
+    try {
+      await rate(recipe, value, actingMember);
+    } catch (e) {
+      toast({ title: "Could not save your rating", variant: "destructive" });
+    }
   };
 
   const handleDelete = async (recipe) => {
@@ -350,6 +360,8 @@ export default function Recipes() {
                     recipe={recipe}
                     counts={countsFor(recipe.id, actingMember)}
                     onReact={(r) => react(recipe.id, r, actingMember)}
+                    rating={ratingFor(recipe.id, actingMember)}
+                    onRate={(value) => handleRate(recipe, value)}
                     onDelete={() => handleDelete(recipe)}
                     onRequest={() => handleRequest(recipe)}
                     onSuggest={() => handleSuggest(recipe)}
