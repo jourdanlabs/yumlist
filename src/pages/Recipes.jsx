@@ -18,6 +18,7 @@ import SuggestionBoard from "@/components/SuggestionBoard";
 import FamilyRecipeSuggestions from "@/components/recipes/FamilyRecipeSuggestions";
 import ShareRecipeDialog from "@/components/recipes/ShareRecipeDialog";
 import FindRecipesDialog from "@/components/recipes/FindRecipesDialog";
+import RecipeSortSelect from "@/components/recipes/RecipeSortSelect";
 import { useDiets } from "@/hooks/useDiets";
 import { useRecalls } from "@/hooks/useRecalls";
 import { dietConflicts } from "@/lib/diets";
@@ -25,8 +26,8 @@ import { dietConflicts } from "@/lib/diets";
 export default function Recipes() {
   const { user } = useCurrentUser();
   const familyId = user?.family_id;
-  const { countsFor, react, reload: reloadReactions } = useReactions(familyId, "recipe", user?.id);
-  const { ratingFor, rate, reload: reloadRatings } = useRecipeRatings(familyId, user?.id);
+  const { reactions, countsFor, react, reload: reloadReactions } = useReactions(familyId, "recipe", user?.id);
+  const { ratings, ratingFor, rate, reload: reloadRatings } = useRecipeRatings(familyId, user?.id);
   const { minors, actingId, setActingId, actingMember } = useActingMember(familyId, user);
   const { myDiets } = useDiets(familyId, user?.id);
   const { alerts: recallAlerts, dismiss: dismissRecall } = useRecalls(familyId);
@@ -43,6 +44,7 @@ export default function Recipes() {
   const [itemLikes, setItemLikes] = useState([]);
   const [suggestions, setSuggestions] = useState([]);
   const [visibleCount, setVisibleCount] = useState(30);
+  const [sortMode, setSortMode] = useState("newest");
   const [shareRecipe, setShareRecipe] = useState(null);
 
   useEffect(() => {
@@ -114,7 +116,7 @@ export default function Recipes() {
     return () => window.removeEventListener("app:refresh", handler);
   }, [familyId]);
 
-  useEffect(() => { setVisibleCount(30); }, [query, matchMode, selectedCategories]);
+  useEffect(() => { setVisibleCount(30); }, [query, matchMode, selectedCategories, sortMode]);
 
   const handleRequest = async (recipe) => {
     const ings = (recipe.ingredients || []).filter((i) => i && i.trim());
@@ -254,6 +256,59 @@ export default function Recipes() {
     return matchesQuery && matchesLikes && matchesCategory && fitsDiets;
   });
 
+  // Collective stats per recipe: family star ratings plus like/dislike votes.
+  const sortStats = useMemo(() => {
+    const map = {};
+    const ensure = (id) => (map[id] = map[id] || { ratingTotal: 0, ratingCount: 0, likes: 0, dislikes: 0 });
+    ratings.forEach((r) => {
+      const s = ensure(r.recipe_id);
+      s.ratingTotal += Number(r.rating) || 0;
+      s.ratingCount += 1;
+    });
+    reactions.forEach((r) => {
+      const s = ensure(r.target_id);
+      if (r.reaction === "like") s.likes += 1;
+      else if (r.reaction === "dislike") s.dislikes += 1;
+    });
+    return map;
+  }, [ratings, reactions]);
+
+  const ordered = useMemo(() => {
+    if (sortMode === "newest") return filtered;
+    const stats = (id) => sortStats[id] || { ratingTotal: 0, ratingCount: 0, likes: 0, dislikes: 0 };
+    const avg = (id) => {
+      const s = stats(id);
+      return s.ratingCount ? s.ratingTotal / s.ratingCount : null;
+    };
+    const list = [...filtered];
+    const byRating = (dir) => (a, b) => {
+      const ra = avg(a.id);
+      const rb = avg(b.id);
+      if (ra === null && rb === null) return 0;
+      if (ra === null) return 1;
+      if (rb === null) return -1;
+      return dir * (ra - rb) || stats(b.id).ratingCount - stats(a.id).ratingCount;
+    };
+    if (sortMode === "rating_desc") list.sort(byRating(-1));
+    else if (sortMode === "rating_asc") list.sort(byRating(1));
+    else if (sortMode === "popular") {
+      list.sort((a, b) => {
+        const sa = stats(a.id);
+        const sb = stats(b.id);
+        return sb.likes - sa.likes || (sb.likes - sb.dislikes) - (sa.likes - sa.dislikes);
+      });
+    } else if (sortMode === "voted") {
+      list.sort((a, b) => {
+        const sa = stats(a.id);
+        const sb = stats(b.id);
+        const totalA = sa.likes + sa.dislikes + sa.ratingCount;
+        const totalB = sb.likes + sb.dislikes + sb.ratingCount;
+        return totalB - totalA;
+      });
+    }
+    return list;
+  }, [filtered, sortMode, sortStats]);
+
   // A recipe is flagged when a recalled product appears in its title or ingredients.
   const recallForRecipe = (recipe) => {
     const text = [recipe.title, ...(recipe.ingredients || [])].join(" ").toLowerCase();
@@ -342,6 +397,10 @@ export default function Recipes() {
             onShop={handleShopSuggestion}
           />
 
+          <div className="flex justify-end">
+            <RecipeSortSelect value={sortMode} onChange={setSortMode} />
+          </div>
+
           {loading ? (
             <div className="space-y-3">
               {[0, 1, 2].map((i) => <div key={i} className="h-24 rounded-2xl bg-muted animate-pulse" />)}
@@ -363,7 +422,7 @@ export default function Recipes() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4">
-                {filtered.slice(0, visibleCount).map((recipe) => (
+                {ordered.slice(0, visibleCount).map((recipe) => (
                   <RecipeCard
                     key={recipe.id}
                     recipe={recipe}
@@ -384,10 +443,10 @@ export default function Recipes() {
                 ))}
               </div>
 
-              {filtered.length > visibleCount && (
+              {ordered.length > visibleCount && (
                 <div className="flex justify-center pt-2">
                   <Button variant="outline" onClick={() => setVisibleCount((c) => c + 30)}>
-                    Load more ({filtered.length - visibleCount} remaining)
+                    Load more ({ordered.length - visibleCount} remaining)
                   </Button>
                 </div>
               )}
