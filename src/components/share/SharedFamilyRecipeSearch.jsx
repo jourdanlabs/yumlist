@@ -137,7 +137,7 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
                         </div>
                       </div>
                     </div>
-                    {openId === recipe.external_id && <RecipePreview recipe={recipe} />}
+                    {openId === recipe.external_id && <RecipePreview recipe={recipe} avoidNames={avoidNames} />}
                   </div>
                 );
               })
