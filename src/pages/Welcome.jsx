@@ -23,6 +23,7 @@ export default function Welcome() {
           <nav className="flex items-center gap-4">
             <Link to="/contact" className="underline hover:text-foreground">Contact Support</Link>
             <Link to="/privacy-policy" className="underline hover:text-foreground">Privacy Policy</Link>
+            <Link to="/delete-account" className="underline hover:text-foreground">Delete My Account</Link>
           </nav>
         </div>
       </footer>

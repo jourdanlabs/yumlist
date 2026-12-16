@@ -27,6 +27,7 @@ const SharedFamily = lazy(() => import('@/pages/SharedFamily'));
 const Settings = lazy(() => import('@/pages/Settings'));
 const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
 const ContactSupport = lazy(() => import('@/pages/ContactSupport'));
+const DeleteAccount = lazy(() => import('@/pages/DeleteAccount'));
 const Welcome = lazy(() => import('@/pages/Welcome'));
 const Party = lazy(() => import('@/pages/Party'));
 const PartyInvite = lazy(() => import('@/pages/PartyInvite'));
@@ -72,6 +73,7 @@ const AuthenticatedApp = () => {
       <Route path="/mfa" element={<Mfa />} />
       <Route path="/privacy-policy" element={<PrivacyPolicy />} />
       <Route path="/contact" element={<ContactSupport />} />
+      <Route path="/delete-account" element={<DeleteAccount />} />
       <Route path="/party-invite/:token" element={<PartyInvite />} />
       <Route path="/welcome" element={<Welcome />} />
       <Route path="/" element={<HomeEntry />} />
