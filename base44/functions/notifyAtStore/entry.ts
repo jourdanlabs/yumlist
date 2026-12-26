@@ -21,7 +21,7 @@ export default async function(req) {
     const storeUrl = /^https?:\/\/[^\s]+$/i.test(rawUrl) ? rawUrl : '';
 
     const users = await base44.asServiceRole.entities.User.filter({ family_id: user.family_id });
-    const members = users.filter((u) => u.id !== user.id && u.email);
+    const members = users.filter((u) => u.id !== user.id);
     if (members.length === 0) {
       return Response.json({ sent: 0, message: 'No other family members to notify.' });
     }
@@ -42,7 +42,31 @@ export default async function(req) {
       // non-critical
     }
 
-    return Response.json({ sent: members.length });
+    // Push a notification to every other family member's phone.
+    const title = storeName ? `${shopper} is shopping at ${storeName}` : `${shopper} is at the store`;
+    let content = storeName
+      ? `${shopper} is shopping at ${storeName} right now.`
+      : `${shopper} is at the store right now.`;
+    content += ' Tap to add anything you need to the list.';
+    if (note) content += ` Note from ${shopper}: ${note}`;
+
+    let sent = 0;
+    let failureCount = 0;
+    for (const m of members) {
+      try {
+        await base44.asServiceRole.integrations.Core.SendPushNotification({
+          user_id: m.id,
+          title,
+          content,
+          action_url: '/shopping-list',
+        });
+        sent++;
+      } catch (e) {
+        failureCount++;
+      }
+    }
+
+    return Response.json({ sent, failureCount, members: members.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

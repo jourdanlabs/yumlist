@@ -20,8 +20,14 @@ export default function StoreSelectDialog({ open, onOpenChange }) {
     try {
       const res = await base44.functions.invoke("notifyAtStore", { store_name: name, store_url: url || "" });
       const sent = res?.data?.sent ?? 0;
+      const memberCount = res?.data?.members ?? 0;
       if (sent > 0) {
         toast({ title: `Family notified you're shopping at ${name}` });
+      } else if (memberCount > 0) {
+        toast({
+          title: "Added to your family's notifications",
+          description: "Phone alerts need the mobile app installed on their phones.",
+        });
       } else {
         toast({ title: "No other family members to notify", variant: "destructive" });
       }
@@ -44,7 +50,7 @@ export default function StoreSelectDialog({ open, onOpenChange }) {
             <Store className="w-5 h-5" /> Which store are you shopping at?
           </DialogTitle>
           <DialogDescription>
-            Your family gets a notification with the store name and a link to its website.
+            Your family gets a push notification on their phones with the store name.
           </DialogDescription>
         </DialogHeader>
 
