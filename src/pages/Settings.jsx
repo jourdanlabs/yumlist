@@ -10,6 +10,7 @@ import { Link } from "react-router-dom";
 import { toast } from "@/components/ui/use-toast";
 import { openConsentBanner } from "@/lib/cookieConsent";
 import AgeRangeCard from "@/components/settings/AgeRangeCard";
+import MySensitivitiesCard from "@/components/settings/MySensitivitiesCard";
 import FamilyRoleCard from "@/components/settings/FamilyRoleCard";
 import RepeatMealAlertCard from "@/components/settings/RepeatMealAlertCard";
 import {
@@ -164,6 +165,8 @@ export default function Settings() {
           </form>
         </CardContent>
       </Card>
+
+      <MySensitivitiesCard />
 
       <AgeRangeCard />
 
