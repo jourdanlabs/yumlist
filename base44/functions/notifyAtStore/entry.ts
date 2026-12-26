@@ -66,7 +66,25 @@ export default async function(req) {
       }
     }
 
-    return Response.json({ sent, failureCount, members: members.length });
+    // Email the same alert to every family member who has an address.
+    let emailed = 0;
+    let emailFailures = 0;
+    for (const m of members) {
+      if (!m.email) continue;
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: m.email,
+          subject: title,
+          body: content,
+          category: 'transactional',
+        });
+        emailed++;
+      } catch (e) {
+        emailFailures++;
+      }
+    }
+
+    return Response.json({ sent, failureCount, emailed, emailFailures, members: members.length });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
