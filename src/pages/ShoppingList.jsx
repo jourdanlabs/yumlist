@@ -8,7 +8,6 @@ import ScheduleTripDialog from "@/components/ScheduleTripDialog";
 import StoreSelectDialog from "@/components/StoreSelectDialog";
 import RecipePicker from "@/components/shopping/RecipePicker";
 import RecipeRequestSummary from "@/components/shopping/RecipeRequestSummary";
-import BuyTodayList from "@/components/shopping/BuyTodayList";
 import AllergyWarning from "@/components/shopping/AllergyWarning";
 import AllergyAlertBanner from "@/components/shopping/AllergyAlertBanner";
 import { flagsForItem } from "@/lib/allergenMatch";
@@ -341,14 +340,6 @@ export default function ShoppingList() {
         </div>
       ) : (
         <>
-          <BuyTodayList
-            items={filteredShopping}
-            checked={checked}
-            onToggle={toggle}
-            onSkip={skip}
-            onRemove={removeFromShopping}
-            flagsFor={flagsFor}
-          />
           <RecipeRequestSummary
             items={recipeRequests}
             checked={checked}
