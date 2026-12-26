@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import MobileSelect from "@/components/MobileSelect";
-import { Trash2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -28,12 +28,17 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
   const [saving, setSaving] = useState(false);
   const [memberNames, setMemberNames] = useState([]);
   const [customMember, setCustomMember] = useState(false);
-  const [removingId, setRemovingId] = useState("");
+  const [removing, setRemoving] = useState(false);
 
-  const removeFlag = async (flag) => {
-    setRemovingId(flag.id);
+  const matchingFlags = existingFlags.filter(
+    (f) => f.flag_type === flagType && (f.member_name || "") === (memberName || "")
+  );
+
+  const handleRemove = async () => {
+    if (matchingFlags.length === 0) return;
+    setRemoving(true);
     try {
-      await base44.entities.AllergyFlag.delete(flag.id);
+      await Promise.all(matchingFlags.map((f) => base44.entities.AllergyFlag.delete(f.id)));
       toast({
         title: "Flag removed",
         description: `"${itemName}" is no longer flagged. The item stays in your pantry.`,
@@ -42,7 +47,7 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
     } catch (e) {
       toast({ title: "Could not remove flag", variant: "destructive" });
     } finally {
-      setRemovingId("");
+      setRemoving(false);
     }
   };
 
@@ -124,25 +129,11 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
                       </span>
                       <span className="text-muted-foreground"> · {f.member_name || "Whole family"}</span>
                     </span>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeFlag(f)}
-                      disabled={removingId === f.id}
-                      aria-label={`Remove flag for ${f.member_name || "whole family"}`}
-                      className="text-muted-foreground hover:text-destructive shrink-0"
-                    >
-                      {removingId === f.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </Button>
                   </li>
                 ))}
               </ul>
               <p className="text-xs text-muted-foreground">
-                Removing a flag keeps the item in your pantry.
+                Pick the type and person below, then choose Remove. The item stays in your pantry.
               </p>
             </div>
           )}
@@ -231,10 +222,17 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
           </div>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving || removing}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button
+            variant="destructive"
+            onClick={handleRemove}
+            disabled={saving || removing || matchingFlags.length === 0}
+          >
+            {removing ? <Loader2 className="w-4 h-4 animate-spin" /> : "Remove"}
+          </Button>
+          <Button onClick={handleSave} disabled={saving || removing}>
             {saving ? "Saving…" : "Save flag"}
           </Button>
         </DialogFooter>
