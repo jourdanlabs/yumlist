@@ -24,8 +24,13 @@ function timeAgo(dateStr) {
 }
 
 async function fetchNotifications(familyId, userId, userName) {
+  // Regular members cannot read the User entity, so member names come from the
+  // family-member function instead; a failure there must not empty the bell.
   const [members, reactions, allItems, recipes, storeNotices, suggestions, familySuggestions] = await Promise.all([
-    base44.entities.User.filter({ family_id: familyId }),
+    base44.functions
+      .invoke("getFamilyMembers")
+      .then((res) => res?.data?.members || [])
+      .catch(() => []),
     base44.entities.Reaction.filter({ family_id: familyId }, "-created_date", 30),
     base44.entities.GroceryItem.filter({ family_id: familyId }, "-created_date"),
     base44.entities.Recipe.filter({ family_id: familyId }),
@@ -36,7 +41,7 @@ async function fetchNotifications(familyId, userId, userName) {
 
   const memberName = (id) => {
     const m = members.find((mm) => mm.id === id);
-    return m?.display_name || m?.full_name || m?.email || "A member";
+    return m?.display_name || m?.full_name || "A member";
   };
 
   const recipeName = (id) => recipes.find((r) => r.id === id)?.title || "a recipe";
