@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Sparkles, Salad } from "lucide-react";
+import { Plus, Search, Sparkles, Salad, ChevronDown } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
@@ -46,6 +46,7 @@ export default function Recipes() {
   const [visibleCount, setVisibleCount] = useState(30);
   const [sortMode, setSortMode] = useState("newest");
   const [shareRecipe, setShareRecipe] = useState(null);
+  const [autoFindOpen, setAutoFindOpen] = useState(false);
 
   useEffect(() => {
     if (!familyId) return;
@@ -322,20 +323,48 @@ export default function Recipes() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-3 sm:flex sm:items-center sm:justify-between sm:gap-4 sm:space-y-0">
+      <div className="space-y-3">
         <div>
           <h1 className="font-heading text-xl sm:text-2xl font-semibold">Recipes</h1>
           <p className="text-xs sm:text-sm text-muted-foreground">Recipes your family has collected.</p>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:flex-shrink-0">
-          <Button onClick={() => setFindOpen(true)} className="col-span-2 sm:col-auto px-4 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setAutoFindOpen((v) => !v)}
+            aria-expanded={autoFindOpen}
+            className={`w-full sm:w-auto ${activeFilterCount > 0 ? "border-primary text-foreground" : ""}`}
+          >
+            <Sparkles className="w-4 h-4 mr-1" />
+            <span>Auto Find</span>
+            {activeFilterCount > 0 && (
+              <span className="ml-1 rounded-full bg-primary text-primary-foreground text-xs px-1.5 py-0.5">
+                {activeFilterCount}
+              </span>
+            )}
+            <ChevronDown className={`w-4 h-4 ml-1 transition-transform ${autoFindOpen ? "rotate-180" : ""}`} />
+          </Button>
+          <Button onClick={() => setFindOpen(true)} className="w-full sm:w-auto px-4 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
             <Sparkles className="w-4 h-4 mr-1" />
             <span>Find recipes</span>
           </Button>
-          <Button onClick={() => setAddOpen(true)} className="col-span-2 sm:col-auto">
+          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
             <Plus className="w-4 h-4 mr-1" /> Add recipe
           </Button>
         </div>
+        {autoFindOpen && (
+          <RecipeFilters
+            categories={pantryCategories}
+            selectedCategories={selectedCategories}
+            onToggleCategory={toggleCategory}
+            matchMode={matchMode}
+            onMatchModeChange={setMatchMode}
+            likeUserCount={likeUserCount}
+            likeItemCount={likeItemCount}
+            onClear={clearFilters}
+            activeCount={activeFilterCount}
+          />
+        )}
       </div>
 
       <div className="relative rounded-lg border border-border bg-card p-2">
@@ -360,19 +389,7 @@ export default function Recipes() {
         </button>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 lg:gap-8 items-start">
-        <RecipeFilters
-          categories={pantryCategories}
-          selectedCategories={selectedCategories}
-          onToggleCategory={toggleCategory}
-          matchMode={matchMode}
-          onMatchModeChange={setMatchMode}
-          likeUserCount={likeUserCount}
-          likeItemCount={likeItemCount}
-          onClear={clearFilters}
-          activeCount={activeFilterCount}
-        />
-
+      <div>
         <div className="space-y-6">
           {matchMode !== "off" && (
             <RecipeSuggestions
