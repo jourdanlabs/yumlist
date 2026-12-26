@@ -20,19 +20,19 @@ export default async function (req) {
     }
 
     const scoped = { family_id: user.family_id };
-    const wantedName = String(minor.name || '').trim().toLowerCase();
+    const namePattern = String(minor.name || '').trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-    // Flags store only a name, so match it leniently (case and spacing) as well as by id.
-    const flags = await base44.asServiceRole.entities.AllergyFlag.filter(scoped, '-created_date', 500);
-    const flagIds = flags
-      .filter((f) => f.member_id === id || String(f.member_name || '').trim().toLowerCase() === wantedName)
-      .map((f) => f.id);
-
+    // Votes, ratings and diets link by id; allergy flags store only the member's name.
     const cleanup = await Promise.all([
       base44.asServiceRole.entities.Reaction.deleteMany({ ...scoped, member_id: id }),
       base44.asServiceRole.entities.RecipeRating.deleteMany({ ...scoped, member_id: id }),
       base44.asServiceRole.entities.Diet.deleteMany({ ...scoped, member_id: id }),
-      ...flagIds.map((flagId) => base44.asServiceRole.entities.AllergyFlag.delete(flagId)),
+      namePattern
+        ? base44.asServiceRole.entities.AllergyFlag.deleteMany({
+            ...scoped,
+            member_name: { $regex: `^\\s*${namePattern}\\s*$`, $options: 'i' },
+          })
+        : Promise.resolve(null),
     ]);
 
     await base44.asServiceRole.entities.MinorProfile.delete(id);
