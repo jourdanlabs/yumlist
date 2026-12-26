@@ -23,7 +23,7 @@ import { flagsForItem } from "@/lib/allergenMatch";
 export default function Items() {
   const { user } = useCurrentUser();
   const familyId = user?.family_id;
-  const { countsFor, react, reload: reloadReactions } = useReactions(familyId, "item", user?.id);
+  const { countsFor, votersFor, react, reload: reloadReactions } = useReactions(familyId, "item", user?.id);
   const { minors, actingId, setActingId, actingMember } = useActingMember(familyId, user);
   const { toast } = useToast();
   const [items, setItems] = useState([]);
@@ -36,6 +36,7 @@ export default function Items() {
   const [editing, setEditing] = useState(null);
   const [flagging, setFlagging] = useState(null);
   const [allergyFlags, setAllergyFlags] = useState([]);
+  const [memberNames, setMemberNames] = useState({});
   const [dietOnly, setDietOnly] = useState(false);
   const { alerts, dismiss } = useRecalls(familyId);
   const { myDiets } = useDiets(familyId, user?.id);
@@ -81,6 +82,23 @@ export default function Items() {
   };
 
   useEffect(() => { load(); loadFlags(); }, [familyId]);
+
+  // Names for the family accounts, so voters can be listed by name.
+  useEffect(() => {
+    if (!familyId) return;
+    base44.functions
+      .invoke("getFamilyMembers")
+      .then((res) => {
+        const members = res?.data?.members || [];
+        setMemberNames(
+          members.reduce((acc, m) => {
+            acc[m.id] = m.display_name || m.full_name || "Family member";
+            return acc;
+          }, {})
+        );
+      })
+      .catch(() => setMemberNames({}));
+  }, [familyId]);
 
   useEffect(() => {
     const handler = () => load();
@@ -219,6 +237,10 @@ export default function Items() {
                     key={item.id}
                     item={item}
                     counts={countsFor(item.id, actingMember)}
+                    voters={votersFor(item.id).map((v) => ({
+                      reaction: v.reaction,
+                      name: v.name || memberNames[v.created_by_id] || "Family member",
+                    }))}
                     onReact={(r) => react(item.id, r, actingMember)}
                     onAddToList={addToShoppingList}
                     onDelete={() => handleDelete(item)}

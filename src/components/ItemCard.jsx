@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Image } from "@/components/ui/image";
-import { Trash2, CalendarClock, Pencil, AlertTriangle, ShoppingCart } from "lucide-react";
+import { Trash2, CalendarClock, Pencil, AlertTriangle, ShoppingCart, ChevronDown, ChevronUp } from "lucide-react";
 import ReactionBar from "@/components/ReactionBar";
 import RecallBadge from "@/components/RecallBadge";
 import DietBadge from "@/components/diets/DietBadge";
@@ -24,9 +24,13 @@ const toneClasses = {
   ok: "bg-muted text-muted-foreground",
 };
 
-export default function ItemCard({ item, counts, onReact, onDelete, onEdit, onAddToList, allergyFlag, onFlag, recall, onDismissRecall, dietConflicts = [] }) {
+export default function ItemCard({ item, counts, voters = [], onReact, onDelete, onEdit, onAddToList, allergyFlag, onFlag, recall, onDismissRecall, dietConflicts = [] }) {
+  const [showVoters, setShowVoters] = useState(false);
   const exp = expiryStatus(item.expiration_date);
   const onList = !!item.on_shopping_list;
+
+  const voterNames = (reaction) =>
+    voters.filter((v) => v.reaction === reaction).map((v) => v.name).filter(Boolean);
 
   const actions = (
     <div className="flex items-center gap-1">
@@ -113,6 +117,37 @@ export default function ItemCard({ item, counts, onReact, onDelete, onEdit, onAd
           </div>
           <div className="mt-2 sm:mt-3">
             <ReactionBar likes={counts.likes} dislikes={counts.dislikes} myReaction={counts.myReaction} onReact={onReact} />
+            {voters.length > 0 && (
+              <div className="mt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowVoters((v) => !v)}
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition min-h-[44px]"
+                  aria-expanded={showVoters}
+                >
+                  {showVoters ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  {showVoters ? "Hide who voted" : "See who voted"}
+                </button>
+                {showVoters && (
+                  <div className="space-y-1 pb-2 text-xs sm:text-sm">
+                    {[
+                      { key: "like", label: "Liked by", tone: "text-emerald-700 dark:text-emerald-400" },
+                      { key: "dislike", label: "Disliked by", tone: "text-rose-700 dark:text-rose-400" },
+                      { key: "neutral", label: "Neutral", tone: "text-muted-foreground" },
+                    ].map(({ key, label, tone }) => {
+                      const names = voterNames(key);
+                      if (names.length === 0) return null;
+                      return (
+                        <p key={key} className="leading-snug">
+                          <span className={`font-medium ${tone}`}>{label}:</span>{" "}
+                          <span className="text-foreground">{names.join(", ")}</span>
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

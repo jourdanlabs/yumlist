@@ -34,6 +34,11 @@ export function useReactions(familyId, targetType, userId) {
     return { likes, dislikes, neutrals, myReaction: mine ? mine.reaction : null };
   };
 
+  const votersFor = (targetId) =>
+    reactions
+      .filter((r) => r.target_id === targetId)
+      .map((r) => ({ reaction: r.reaction, name: r.member_name || "", created_by_id: r.created_by_id }));
+
   const react = async (targetId, reaction, actingMember) => {
     const existing = reactions.find((r) => r.target_id === targetId && isMine(r, actingMember));
     const memberFields = actingMember?.id
@@ -70,5 +75,5 @@ export function useReactions(familyId, targetType, userId) {
     }
   };
 
-  return { reactions, loading, reload: load, countsFor, react };
+  return { reactions, loading, reload: load, countsFor, votersFor, react };
 }
