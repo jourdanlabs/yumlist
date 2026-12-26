@@ -116,18 +116,22 @@ async function fetchNotifications(familyId, userId, userName) {
     date: v.date,
   }));
 
-  const storeNotifs = storeNotices
-    .filter((s) => (s.shopper_id ? s.shopper_id !== userId : s.created_by_id !== userId))
-    .map((s) => ({
+  // Everyone in the family sees the alert, including the shopper who sent it.
+  const storeNotifs = storeNotices.map((s) => {
+    const mine = s.shopper_id ? s.shopper_id === userId : s.created_by_id === userId;
+    return {
       id: `store-${s.id}`,
       type: "store",
-      who: s.shopper_name || memberName(s.created_by_id),
-      verb: s.store_name ? "is shopping at" : "is at the store",
+      who: mine ? "You" : s.shopper_name || memberName(s.created_by_id),
+      verb: mine
+        ? (s.store_name ? "are shopping at" : "are at the store")
+        : (s.store_name ? "is shopping at" : "is at the store"),
       target: s.store_name || s.note || "shopping now",
       link: s.store_url || null,
       targetLabel: "shopping",
       date: s.created_date,
-    }));
+    };
+  });
 
   return [
     ...reactionNotifs,
