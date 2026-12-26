@@ -50,13 +50,22 @@ export default function MinorProfilesCard({ familyId }) {
   };
 
   const remove = async (minor) => {
-    if (!window.confirm(`Remove ${minor.name} from your family?`)) return;
+    if (
+      !window.confirm(
+        `Remove ${minor.name} from your family? Their likes, dislikes, ratings and allergy flags will be deleted too.`
+      )
+    )
+      return;
     try {
-      await base44.entities.MinorProfile.delete(minor.id);
+      await base44.functions.invoke("deleteMinorProfile", { id: minor.id });
       setMinors((prev) => prev.filter((m) => m.id !== minor.id));
       toast({ title: `${minor.name} removed` });
     } catch (e) {
-      toast({ title: "Could not remove member", variant: "destructive" });
+      toast({
+        title: "Could not remove member",
+        description: e?.response?.data?.error || e.message,
+        variant: "destructive",
+      });
     }
   };
 
