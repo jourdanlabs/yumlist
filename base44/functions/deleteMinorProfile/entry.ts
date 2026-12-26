@@ -20,13 +20,19 @@ export default async function (req) {
     }
 
     const scoped = { family_id: user.family_id };
+    const wantedName = String(minor.name || '').trim().toLowerCase();
+
+    // Flags store only a name, so match it leniently (case and spacing) as well as by id.
+    const flags = await base44.asServiceRole.entities.AllergyFlag.filter(scoped, '-created_date', 500);
+    const flagIds = flags
+      .filter((f) => f.member_id === id || String(f.member_name || '').trim().toLowerCase() === wantedName)
+      .map((f) => f.id);
+
     const cleanup = await Promise.all([
       base44.asServiceRole.entities.Reaction.deleteMany({ ...scoped, member_id: id }),
       base44.asServiceRole.entities.RecipeRating.deleteMany({ ...scoped, member_id: id }),
       base44.asServiceRole.entities.Diet.deleteMany({ ...scoped, member_id: id }),
-      minor.name
-        ? base44.asServiceRole.entities.AllergyFlag.deleteMany({ ...scoped, member_name: minor.name })
-        : Promise.resolve(null),
+      ...flagIds.map((flagId) => base44.asServiceRole.entities.AllergyFlag.delete(flagId)),
     ]);
 
     await base44.asServiceRole.entities.MinorProfile.delete(id);
