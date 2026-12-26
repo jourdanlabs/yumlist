@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import MobileSelect from "@/components/MobileSelect";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
 
 const flagTypes = [
   { value: "allergy", label: "Allergy" },
@@ -17,6 +18,8 @@ const severities = ["mild", "moderate", "severe"];
 
 export default function FlagAllergyDialog({ open, onOpenChange, itemName, familyId, onFlagged, defaultMemberName = "" }) {
   const { toast } = useToast();
+  const { user } = useCurrentUser();
+  const selfName = user?.display_name || user?.full_name || user?.email || "";
   const [flagType, setFlagType] = useState("allergy");
   const [severity, setSeverity] = useState("moderate");
   const [memberName, setMemberName] = useState("");
@@ -33,8 +36,11 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
       ])
         .then(([res, minorsPage]) => {
           const accounts = Array.isArray(res) ? res : res.items || [];
+          const me = selfName.toLowerCase();
           const names = [
-            ...accounts.map((m) => m.display_name || m.full_name || m.email),
+            ...accounts
+              .map((m) => m.display_name || m.full_name || m.email)
+              .filter((n) => (n || "").toLowerCase() !== me),
             ...(minorsPage.items || []).map((m) => m.name),
           ].filter(Boolean);
           setMemberNames([...new Set(names)]);
@@ -42,11 +48,15 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
         .catch(() => setMemberNames([]));
       setFlagType("allergy");
       setSeverity("moderate");
-      setMemberName(defaultMemberName);
       setNotes("");
       setCustomMember(false);
     }
-  }, [open, familyId, defaultMemberName]);
+  }, [open, familyId, selfName]);
+
+  // Default the affected member to whoever is flagging, or the minor they're acting for.
+  useEffect(() => {
+    if (open) setMemberName(defaultMemberName || selfName || "");
+  }, [open, defaultMemberName, selfName]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -60,7 +70,7 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
       });
       toast({
         title: `${flagType === "allergy" ? "Allergy" : "Sensitivity"} flagged`,
-        description: `"${itemName}" flagged for your family.`,
+        description: `"${itemName}" flagged for ${memberName || "your family"}.`,
       });
       onFlagged?.();
       onOpenChange(false);
@@ -120,20 +130,30 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
             </div>
           </div>
           <div className="space-y-2">
-            <Label>Who has it (optional)</Label>
+            <Label>Who is affected?</Label>
             <MobileSelect
-              value={customMember ? "__custom" : memberName || "none"}
+              value={
+                customMember
+                  ? "__custom"
+                  : !memberName
+                  ? "__family"
+                  : memberName === selfName
+                  ? "__me"
+                  : memberName
+              }
               onChange={(val) => {
-                if (val === "none") { setMemberName(""); setCustomMember(false); }
+                if (val === "__family") { setMemberName(""); setCustomMember(false); }
+                else if (val === "__me") { setMemberName(selfName); setCustomMember(false); }
                 else if (val === "__custom") { setMemberName(""); setCustomMember(true); }
                 else { setMemberName(val); setCustomMember(false); }
               }}
-              placeholder="Select a family member"
-              label="Who has it"
+              placeholder="Select who is affected"
+              label="Who is affected?"
               options={[
-                { value: "none", label: "No one / skip" },
+                { value: "__me", label: selfName ? `Me (${selfName})` : "Me" },
                 ...memberNames.map((name) => ({ value: name, label: name })),
                 { value: "__custom", label: "Someone not listed…" },
+                { value: "__family", label: "Whole family" },
               ]}
             />
             {customMember && (

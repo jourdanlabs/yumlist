@@ -25,8 +25,9 @@ export default async function(req) {
     const memberName = (body && body.member_name || '').toString().trim().slice(0, 60);
     const notes = (body && body.notes || '').toString().trim().slice(0, 300);
 
+    // One flag per item, type and affected member, so different members can share an item.
     const existing = await base44.entities.AllergyFlag.filter(
-      { family_id: familyId, item_name: itemName, flag_type: flagType },
+      { family_id: familyId, item_name: itemName, flag_type: flagType, member_name: memberName },
       "-created_date"
     );
     const list = Array.isArray(existing) ? existing : (existing && existing.items) || [];
