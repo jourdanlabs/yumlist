@@ -31,10 +31,20 @@ export default function Family() {
   const [members, setMembers] = useState([]);
   const [photoUrl, setPhotoUrl] = useState(null);
 
+  const loadMembers = async () => {
+    if (!user?.family_id) return;
+    try {
+      const res = await base44.functions.invoke("getFamilyMembers", {});
+      setMembers(res.data?.members || []);
+    } catch (e) {
+      setMembers([]);
+    }
+  };
+
   useEffect(() => {
     if (user?.family_id) {
       base44.entities.Family.get(user.family_id).then(setFamily).catch(() => {});
-      base44.entities.User.filter({ family_id: user.family_id }).then(setMembers).catch(() => setMembers([]));
+      loadMembers();
     }
   }, [user?.family_id]);
 
@@ -155,9 +165,7 @@ export default function Family() {
           onUpdated={refresh}
         />
         <MinorProfilesCard familyId={user.family_id} />
-        <AddMemberCard onAdded={() => {
-          base44.entities.User.filter({ family_id: user.family_id }).then(setMembers).catch(() => {});
-        }} />
+        <AddMemberCard onAdded={loadMembers} />
         <Button variant="outline" className="w-full text-destructive" onClick={leave} disabled={busy}>
           Leave family
         </Button>
