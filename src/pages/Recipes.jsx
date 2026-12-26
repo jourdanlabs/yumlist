@@ -47,6 +47,7 @@ export default function Recipes() {
   const [sortMode, setSortMode] = useState("newest");
   const [shareRecipe, setShareRecipe] = useState(null);
   const [autoFindOpen, setAutoFindOpen] = useState(false);
+  const [autoFindSignal, setAutoFindSignal] = useState(0);
 
   useEffect(() => {
     if (!familyId) return;
@@ -363,6 +364,10 @@ export default function Recipes() {
             likeItemCount={likeItemCount}
             onClear={clearFilters}
             activeCount={activeFilterCount}
+            onSearch={() => {
+              setAutoFindSignal((n) => n + 1);
+              setAutoFindOpen(false);
+            }}
           />
         )}
       </div>
@@ -397,6 +402,7 @@ export default function Recipes() {
               matchMode={matchMode}
               familyId={familyId}
               onSaved={load}
+              searchSignal={autoFindSignal}
             />
           )}
 

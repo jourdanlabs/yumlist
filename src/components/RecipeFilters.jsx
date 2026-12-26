@@ -1,6 +1,6 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { ThumbsUp, Users, X } from "lucide-react";
+import { ThumbsUp, Users, X, Search } from "lucide-react";
 import { categoryStyle } from "@/lib/groceryCategories";
 
 const MODES = [
@@ -19,6 +19,7 @@ export default function RecipeFilters({
   likeItemCount,
   onClear,
   activeCount,
+  onSearch,
 }) {
   return (
     <div className="rounded-xl border border-border bg-card p-3 sm:p-4 space-y-4">
@@ -75,6 +76,21 @@ export default function RecipeFilters({
             </div>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          onClick={onSearch}
+          disabled={matchMode === "off"}
+          className="w-full sm:w-auto bg-green-600 text-white border-green-600 hover:bg-green-700 hover:text-white"
+        >
+          <Search className="w-4 h-4 mr-1" /> Search recipes
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          {matchMode === "off"
+            ? "Pick a family-likes option to search."
+            : "Searches for new recipes that match these likes."}
+        </p>
       </div>
 
       {activeCount > 0 && (

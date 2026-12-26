@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sparkles, Loader2, Plus, Check } from "lucide-react";
+import { Plus, Check } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 
-export default function RecipeSuggestions({ likedNames, matchMode, familyId, onSaved }) {
+export default function RecipeSuggestions({ likedNames, matchMode, familyId, onSaved, searchSignal = 0 }) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState([]);
@@ -35,6 +35,10 @@ export default function RecipeSuggestions({ likedNames, matchMode, familyId, onS
     }
   };
 
+  useEffect(() => {
+    if (searchSignal > 0) find();
+  }, [searchSignal]);
+
   const save = async (recipe) => {
     try {
       await base44.entities.Recipe.create({
@@ -54,15 +58,11 @@ export default function RecipeSuggestions({ likedNames, matchMode, familyId, onS
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <Button onClick={find} disabled={loading} variant="secondary">
-          {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Sparkles className="w-4 h-4 mr-2" />}
-          {loading ? "Looking up recipes…" : "Auto-find recipes"}
-        </Button>
-        <span className="text-xs text-muted-foreground">
-          Suggests recipes from the family's {likedNames.size} liked {likedNames.size === 1 ? "item" : "items"} ({matchMode === "all" ? "all members" : "any member"}).
-        </span>
-      </div>
+      <p className="text-xs text-muted-foreground">
+        {loading
+          ? "Looking up recipes…"
+          : `Suggests recipes from the family's ${likedNames.size} liked ${likedNames.size === 1 ? "item" : "items"} (${matchMode === "all" ? "all members" : "any member"}).`}
+      </p>
 
       {loading && (
         <div className="grid sm:grid-cols-2 gap-4">
