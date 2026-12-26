@@ -18,6 +18,7 @@ import FlagAllergyDialog from "@/components/FlagAllergyDialog";
 import { useRecalls } from "@/hooks/useRecalls";
 import { useDiets } from "@/hooks/useDiets";
 import { dietConflicts } from "@/lib/diets";
+import { flagsForItem } from "@/lib/allergenMatch";
 
 export default function Items() {
   const { user } = useCurrentUser();
@@ -267,7 +268,9 @@ export default function Items() {
         itemName={flagging?.name}
         familyId={familyId}
         defaultMemberName={actingMember?.id ? actingMember.name : ""}
+        existingFlags={flagsForItem(allergyFlags, flagging?.name)}
         onFlagged={() => loadFlags()}
+        onFlagRemoved={() => loadFlags()}
       />
     </div>
   );

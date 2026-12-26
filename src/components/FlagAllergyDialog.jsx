@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import MobileSelect from "@/components/MobileSelect";
+import { Trash2, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -16,7 +17,7 @@ const flagTypes = [
 
 const severities = ["mild", "moderate", "severe"];
 
-export default function FlagAllergyDialog({ open, onOpenChange, itemName, familyId, onFlagged, defaultMemberName = "" }) {
+export default function FlagAllergyDialog({ open, onOpenChange, itemName, familyId, onFlagged, onFlagRemoved, existingFlags = [], defaultMemberName = "" }) {
   const { toast } = useToast();
   const { user } = useCurrentUser();
   const selfName = user?.display_name || user?.full_name || user?.email || "";
@@ -27,6 +28,23 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
   const [saving, setSaving] = useState(false);
   const [memberNames, setMemberNames] = useState([]);
   const [customMember, setCustomMember] = useState(false);
+  const [removingId, setRemovingId] = useState("");
+
+  const removeFlag = async (flag) => {
+    setRemovingId(flag.id);
+    try {
+      await base44.entities.AllergyFlag.delete(flag.id);
+      toast({
+        title: "Flag removed",
+        description: `"${itemName}" is no longer flagged. The item stays in your pantry.`,
+      });
+      onFlagRemoved?.();
+    } catch (e) {
+      toast({ title: "Could not remove flag", variant: "destructive" });
+    } finally {
+      setRemovingId("");
+    }
+  };
 
   useEffect(() => {
     if (open && familyId) {
@@ -91,6 +109,43 @@ export default function FlagAllergyDialog({ open, onOpenChange, itemName, family
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-2">
+          {existingFlags.length > 0 && (
+            <div className="space-y-2">
+              <Label>Current flags on this item</Label>
+              <ul className="space-y-2">
+                {existingFlags.map((f) => (
+                  <li
+                    key={f.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-medium">
+                        {f.flag_type === "allergy" ? "Allergy" : "Sensitivity"}
+                      </span>
+                      <span className="text-muted-foreground"> · {f.member_name || "Whole family"}</span>
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeFlag(f)}
+                      disabled={removingId === f.id}
+                      aria-label={`Remove flag for ${f.member_name || "whole family"}`}
+                      className="text-muted-foreground hover:text-destructive shrink-0"
+                    >
+                      {removingId === f.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                Removing a flag keeps the item in your pantry.
+              </p>
+            </div>
+          )}
           <div className="space-y-2">
             <Label>Type</Label>
             <div className="flex gap-2">
