@@ -194,6 +194,29 @@ export default function ShoppingList() {
     }
   };
 
+  // One click removes a whole recipe request and every item it brought in.
+  const deleteRecipe = async (title) => {
+    const ids = items
+      .filter((i) => (i.recipe_title || "").trim() === title)
+      .map((i) => i.id);
+    if (!ids.length) return;
+    const prevItems = items;
+    const idSet = new Set(ids);
+    setItems((prev) => prev.filter((i) => !idSet.has(i.id)));
+    setChecked((c) => {
+      const next = { ...c };
+      ids.forEach((id) => delete next[id]);
+      return next;
+    });
+    try {
+      await base44.entities.GroceryItem.deleteMany({ id: { $in: ids } });
+      toast({ title: `Deleted "${title}" from your list` });
+    } catch (e) {
+      setItems(prevItems);
+      toast({ title: "Could not delete the recipe", variant: "destructive" });
+    }
+  };
+
   // Finishing the trip logs one purchase per bought item (this is what the weekly chart counts)
   // and takes both bought and skipped items off the list.
   const finishTrip = async () => {
@@ -333,6 +356,7 @@ export default function ShoppingList() {
             onSkip={skip}
             onRemove={removeFromShopping}
             onSetState={setRecipeItems}
+            onDeleteRecipe={deleteRecipe}
             flagsFor={flagsFor}
           />
           {filteredShopping.length === 0 ? (

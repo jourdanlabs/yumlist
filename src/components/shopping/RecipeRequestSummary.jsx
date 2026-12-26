@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChefHat, ChevronDown, Plus, Check, X } from "lucide-react";
+import { ChefHat, ChevronDown, Plus, Check, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AllergyWarning from "@/components/shopping/AllergyWarning";
 
 // Recipe-requested items, grouped by recipe. A recipe's checkbox adds/removes all its
 // items; each item can also be added or rejected on its own.
-export default function RecipeRequestSummary({ items, checked = {}, onToggle, onSkip, onRemove, onSetState, flagsFor }) {
+export default function RecipeRequestSummary({ items, checked = {}, onToggle, onSkip, onRemove, onSetState, onDeleteRecipe, flagsFor }) {
   const [openRecipe, setOpenRecipe] = useState(null);
 
   const requests = useMemo(() => {
@@ -77,6 +77,15 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                     </div>
                   </div>
                   <ChevronDown className={cn("w-4 h-4 flex-shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeleteRecipe?.(r.recipe)}
+                  className="text-muted-foreground hover:text-destructive transition-colors p-1 min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0"
+                  aria-label={`Delete ${r.recipe} from the shopping list`}
+                  title="Delete this recipe from the list"
+                >
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
               {open && (
