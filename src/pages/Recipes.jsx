@@ -333,12 +333,12 @@ export default function Recipes() {
             variant="outline"
             onClick={() => setAutoFindOpen((v) => !v)}
             aria-expanded={autoFindOpen}
-            className={`w-full sm:w-auto ${activeFilterCount > 0 ? "border-primary text-foreground" : ""}`}
+            className="w-full sm:w-auto bg-green-600 text-white border-green-600 hover:bg-green-700 hover:text-white"
           >
             <Sparkles className="w-4 h-4 mr-1" />
             <span>Auto Find</span>
             {activeFilterCount > 0 && (
-              <span className="ml-1 rounded-full bg-primary text-primary-foreground text-xs px-1.5 py-0.5">
+              <span className="ml-1 rounded-full bg-white text-green-700 text-xs px-1.5 py-0.5">
                 {activeFilterCount}
               </span>
             )}
