@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { ChefHat, ChevronDown, Plus, Check, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import AllergyWarning from "@/components/shopping/AllergyWarning";
+import QuantityStepper from "@/components/shopping/QuantityStepper";
 
 // Recipe-requested items, grouped by recipe. A recipe's checkbox adds/removes all its
 // items; each item can also be added or rejected on its own.
-export default function RecipeRequestSummary({ items, checked = {}, onToggle, onSkip, onRemove, onSetState, onDeleteRecipe, flagsFor }) {
+export default function RecipeRequestSummary({ items, checked = {}, onToggle, onSkip, onRemove, onSetState, onDeleteRecipe, onQuantity, flagsFor }) {
   const [openRecipe, setOpenRecipe] = useState(null);
 
   const requests = useMemo(() => {
@@ -139,6 +140,11 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                           )}
                           <AllergyWarning flags={flags} className="mt-1" />
                         </button>
+                        <QuantityStepper
+                          value={item.quantity}
+                          onChange={(next) => onQuantity?.(item.id, next)}
+                          className="flex-shrink-0"
+                        />
                         <Button
                           type="button"
                           variant={bought ? "default" : "outline"}

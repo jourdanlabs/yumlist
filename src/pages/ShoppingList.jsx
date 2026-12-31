@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import StoreSelectDialog from "@/components/StoreSelectDialog";
 import RecipePicker from "@/components/shopping/RecipePicker";
 import RecipeRequestSummary from "@/components/shopping/RecipeRequestSummary";
 import AllergyWarning from "@/components/shopping/AllergyWarning";
+import QuantityStepper from "@/components/shopping/QuantityStepper";
 import AllergyAlertBanner from "@/components/shopping/AllergyAlertBanner";
 import { flagsForItem } from "@/lib/allergenMatch";
 import BestPricesDialog from "@/components/BestPricesDialog";
@@ -169,6 +170,20 @@ export default function ShoppingList() {
     }
   };
 
+  // How many of an item to buy. Shown right away, saved shortly after the last tap.
+  const qtyTimers = useRef({});
+  const setQuantity = (id, quantity) => {
+    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, quantity } : i)));
+    clearTimeout(qtyTimers.current[id]);
+    qtyTimers.current[id] = setTimeout(async () => {
+      try {
+        await base44.entities.GroceryItem.update(id, { quantity });
+      } catch (e) {
+        toast({ title: "Could not save the quantity", variant: "destructive" });
+      }
+    }, 400);
+  };
+
   // Add or reject a batch of recipe items in one go.
   const setRecipeItems = async (ids, on) => {
     if (!ids.length) return;
@@ -231,7 +246,7 @@ export default function ShoppingList() {
           boughtIds.map((id) => ({
             family_id: familyId,
             item_name: items.find((i) => i.id === id)?.name || "",
-            quantity: 1,
+            quantity: Math.max(1, Number(items.find((i) => i.id === id)?.quantity) || 1),
             consumed_date: today,
           }))
         );
@@ -325,7 +340,7 @@ export default function ShoppingList() {
                     </span>
                   </div>
                   <ul className="list-disc list-inside text-sm">
-                    {group.map((i) => <li key={i.id}>{capitalize(i.name)}</li>)}
+                    {group.map((i) => <li key={i.id}>{Math.max(1, Number(i.quantity) || 1)}× {capitalize(i.name)}</li>)}
                   </ul>
                 </div>
               );
@@ -348,6 +363,7 @@ export default function ShoppingList() {
             onRemove={removeFromShopping}
             onSetState={setRecipeItems}
             onDeleteRecipe={deleteRecipe}
+            onQuantity={setQuantity}
             flagsFor={flagsFor}
           />
           {filteredShopping.length === 0 ? (
@@ -367,6 +383,7 @@ export default function ShoppingList() {
                   checked={checked}
                   onToggle={toggle}
                   onRemove={removeFromShopping}
+                  onQuantity={setQuantity}
                   flagsFor={flagsFor}
                 />
               ))}
@@ -409,7 +426,7 @@ export default function ShoppingList() {
   );
 }
 
-function CategorySection({ category, items, checked, onToggle, onRemove, flagsFor }) {
+function CategorySection({ category, items, checked, onToggle, onRemove, onQuantity, flagsFor }) {
   if (items.length === 0) return null;
   return (
     <div className="print-break">
@@ -467,6 +484,11 @@ function CategorySection({ category, items, checked, onToggle, onRemove, flagsFo
                   )}
                   <AllergyWarning flags={flags} className="mt-1 no-print" />
                 </button>
+                <QuantityStepper
+                  value={item.quantity}
+                  onChange={(next) => onQuantity?.(item.id, next)}
+                  className="flex-shrink-0"
+                />
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -497,6 +519,7 @@ function CategorySection({ category, items, checked, onToggle, onRemove, flagsFo
                   <TooltipContent>Remove from list</TooltipContent>
                 </Tooltip>
                 <span className="print-only text-sm text-muted-foreground whitespace-nowrap">
+                  {` · ${Math.max(1, Number(item.quantity) || 1)}×`}
                   {item.recipe_title ? ` · ${item.recipe_title}` : ""}
                   {item.requested_by_name ? ` · by ${item.requested_by_name}` : ""}
                 </span>
