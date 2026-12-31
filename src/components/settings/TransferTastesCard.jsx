@@ -49,8 +49,8 @@ export default function TransferTastesCard() {
           <ArrowRightLeft className="w-5 h-5" /> Transfer my tastes
         </CardTitle>
         <CardDescription>
-          Send your likes, dislikes, star ratings and the recipes you added to another family. Enter that family's invite
-          code from their Family page.
+          Send your likes, dislikes, allergies and sensitivities, star ratings and the recipes you added to another family.
+          Enter that family's invite code from their Family page.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -78,7 +78,7 @@ export default function TransferTastesCard() {
               <span>
                 Move them instead of copying
                 <span className="block text-xs text-muted-foreground">
-                  Removes these likes, dislikes, ratings and recipes from your current family.
+                  Removes these likes, dislikes, allergies, ratings and recipes from your current family.
                 </span>
               </span>
             </label>
@@ -95,8 +95,9 @@ export default function TransferTastesCard() {
         {result && (
           <p className="text-sm text-muted-foreground">
             {result.removed ? "Moved" : "Copied"} {result.reactions} like{result.reactions === 1 ? "" : "s"} and dislikes,{" "}
-            {result.ratings} rating{result.ratings === 1 ? "" : "s"}, and {result.recipes} recipe
-            {result.recipes === 1 ? "" : "s"} to {result.family_name}.
+            {result.flags} allergy or sensitivity flag{result.flags === 1 ? "" : "s"}, {result.ratings} rating
+            {result.ratings === 1 ? "" : "s"}, and {result.recipes} recipe{result.recipes === 1 ? "" : "s"} to{" "}
+            {result.family_name}.
           </p>
         )}
       </CardContent>

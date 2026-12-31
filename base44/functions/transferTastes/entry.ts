@@ -32,15 +32,18 @@ export default async function (req) {
     lastRun.set(user.id, now);
 
     const myName = user.display_name || user.full_name || user.email || 'Family member';
+    const myNames = [user.display_name, user.full_name].filter(Boolean).map((n) => String(n).trim().toLowerCase());
     const mine = { family_id: user.family_id, created_by_id: user.id };
 
-    const [myReactions, myRatings, myRecipes, targetReactions, targetRatings, targetRecipes] = await Promise.all([
+    const [myReactions, myRatings, myRecipes, myFlags, targetReactions, targetRatings, targetRecipes, targetFlags] = await Promise.all([
       base44.asServiceRole.entities.Reaction.filter(mine),
       base44.asServiceRole.entities.RecipeRating.filter(mine),
       base44.asServiceRole.entities.Recipe.filter(mine),
+      base44.asServiceRole.entities.AllergyFlag.filter({ family_id: user.family_id }),
       base44.asServiceRole.entities.Reaction.filter({ family_id: target.id }),
       base44.asServiceRole.entities.RecipeRating.filter({ family_id: target.id }),
       base44.asServiceRole.entities.Recipe.filter({ family_id: target.id }),
+      base44.asServiceRole.entities.AllergyFlag.filter({ family_id: target.id }),
     ]);
 
     // Only the caller's own votes, not the ones they cast for a kid without an account.
@@ -83,6 +86,27 @@ export default async function (req) {
         member_name: myName,
       }));
 
+    // Allergies and sensitivities that belong to the caller: flagged by them, or not
+    // attributed to anyone else in the family.
+    const ownFlags = (myFlags || [])
+      .filter((f) => !f.member_name || myNames.includes(String(f.member_name).trim().toLowerCase()))
+      .slice(0, MAX_RECORDS);
+
+    const flagKey = (f) =>
+      `${String(f.item_name || '').trim().toLowerCase()}|${f.flag_type}|${String(f.member_name || '').trim().toLowerCase()}`;
+    const takenFlags = new Set((targetFlags || []).map(flagKey));
+
+    const flagCopies = ownFlags
+      .filter((f) => !takenFlags.has(flagKey(f)))
+      .map((f) => ({
+        family_id: target.id,
+        item_name: f.item_name,
+        flag_type: f.flag_type,
+        severity: f.severity || 'moderate',
+        member_name: f.member_name || '',
+        notes: f.notes || '',
+      }));
+
     const recipeCopies = ownRecipes
       .filter((r) => !takenRecipes.has(String(r.title || '').trim().toLowerCase()))
       .map((r) => ({
@@ -96,6 +120,7 @@ export default async function (req) {
 
     if (reactionCopies.length) await base44.asServiceRole.entities.Reaction.bulkCreate(reactionCopies);
     if (ratingCopies.length) await base44.asServiceRole.entities.RecipeRating.bulkCreate(ratingCopies);
+    if (flagCopies.length) await base44.asServiceRole.entities.AllergyFlag.bulkCreate(flagCopies);
     if (recipeCopies.length) await base44.asServiceRole.entities.Recipe.bulkCreate(recipeCopies);
 
     if (removeFromCurrent) {
@@ -105,6 +130,9 @@ export default async function (req) {
       }
       if (ownRatings.length) {
         await base44.asServiceRole.entities.RecipeRating.deleteMany({ id: { $in: ids(ownRatings) } });
+      }
+      if (ownFlags.length) {
+        await base44.asServiceRole.entities.AllergyFlag.deleteMany({ id: { $in: ids(ownFlags) } });
       }
       if (ownRecipes.length) {
         await base44.asServiceRole.entities.Recipe.deleteMany({ id: { $in: ids(ownRecipes) } });
@@ -116,6 +144,7 @@ export default async function (req) {
       reactions: reactionCopies.length,
       ratings: ratingCopies.length,
       recipes: recipeCopies.length,
+      flags: flagCopies.length,
       removed: removeFromCurrent,
     });
   } catch (error) {
