@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Receipt, ScanLine, Salad, PackagePlus } from "lucide-react";
+import { Plus, Search, Receipt, ScanLine, Salad, PackagePlus, Globe } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useReactions } from "@/hooks/useReactions";
@@ -12,6 +12,7 @@ import ItemCard from "@/components/ItemCard";
 import CategoryGroup from "@/components/pantry/CategoryGroup";
 import AddItemDialog from "@/components/AddItemDialog";
 import StarterPantryDialog from "@/components/StarterPantryDialog";
+import FindItemsDialog from "@/components/pantry/FindItemsDialog";
 import ScanReceiptDialog from "@/components/ScanReceiptDialog";
 import EditItemDialog from "@/components/EditItemDialog";
 import FlagAllergyDialog from "@/components/FlagAllergyDialog";
@@ -33,6 +34,7 @@ export default function Items() {
   const [addTab, setAddTab] = useState("scan");
   const [starterOpen, setStarterOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [flagging, setFlagging] = useState(null);
   const [allergyFlags, setAllergyFlags] = useState([]);
@@ -143,7 +145,7 @@ export default function Items() {
   }, {});
 
   const filtered = items
-    .filter((i) => !i.recipe_title)
+    .filter((i) => !i.recipe_title && !i.list_only)
     .filter((i) => !dietOnly || dietConflicts(myDiets, i.name, i.brand, i.category).length === 0)
     .filter((i) => {
       const q = query.toLowerCase();
@@ -185,6 +187,11 @@ export default function Items() {
             <PackagePlus className="w-4 h-4" />
             <span className="ml-1 hidden sm:inline">Common items</span>
             <span className="ml-1 text-xs sm:hidden">Common</span>
+          </Button>
+          <Button variant="outline" onClick={() => setFindOpen(true)} className="px-2 bg-orange-600 text-white border-orange-600 hover:bg-orange-700 hover:text-white">
+            <Globe className="w-4 h-4" />
+            <span className="ml-1 hidden sm:inline">Find online</span>
+            <span className="ml-1 text-xs sm:hidden">Online</span>
           </Button>
           <Button onClick={() => setAddOpen(true)} className="col-span-2 sm:col-auto">
             <Plus className="w-4 h-4 mr-1" /> Add item
@@ -270,6 +277,13 @@ export default function Items() {
         onOpenChange={setStarterOpen}
         familyId={familyId}
         existingNames={items.map((i) => i.name)}
+        onAdded={() => { load(); reloadReactions(); }}
+      />
+      <FindItemsDialog
+        open={findOpen}
+        onOpenChange={setFindOpen}
+        familyId={familyId}
+        items={items}
         onAdded={() => { load(); reloadReactions(); }}
       />
       <ScanReceiptDialog

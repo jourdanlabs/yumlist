@@ -67,6 +67,12 @@
       "title": "On shopping list",
       "default": false
     },
+    "list_only": {
+      "type": "boolean",
+      "title": "Shop list only",
+      "description": "True when the item was added to the shop list without being stocked in the pantry.",
+      "default": false
+    },
     "bought_at": {
       "type": "string",
       "title": "Bought on",
