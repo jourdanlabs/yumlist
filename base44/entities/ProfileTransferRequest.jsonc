@@ -1,0 +1,109 @@
+{
+  "name": "ProfileTransferRequest",
+  "type": "object",
+  "properties": {
+    "from_family_id": {
+      "type": "string",
+      "title": "From family ID"
+    },
+    "from_family_name": {
+      "type": "string",
+      "title": "From family"
+    },
+    "to_family_id": {
+      "type": "string",
+      "title": "To family ID"
+    },
+    "to_family_name": {
+      "type": "string",
+      "title": "To family"
+    },
+    "requester_id": {
+      "type": "string",
+      "title": "Member user ID"
+    },
+    "requester_name": {
+      "type": "string",
+      "title": "Member name"
+    },
+    "owner_id": {
+      "type": "string",
+      "title": "Approving family owner ID"
+    },
+    "status": {
+      "type": "string",
+      "title": "Status",
+      "enum": [
+        "pending",
+        "approved",
+        "declined"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "red"
+      ],
+      "default": "pending"
+    },
+    "decided_by_name": {
+      "type": "string",
+      "title": "Decided by"
+    }
+  },
+  "required": [
+    "from_family_id",
+    "to_family_id",
+    "requester_id",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.requester_id": "{{user.id}}"
+        },
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.requester_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

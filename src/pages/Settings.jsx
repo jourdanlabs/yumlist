@@ -14,6 +14,7 @@ import MySensitivitiesCard from "@/components/settings/MySensitivitiesCard";
 import FamilyRoleCard from "@/components/settings/FamilyRoleCard";
 import RepeatMealAlertCard from "@/components/settings/RepeatMealAlertCard";
 import TransferTastesCard from "@/components/settings/TransferTastesCard";
+import ProfileTransferCard from "@/components/settings/ProfileTransferCard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -176,6 +177,8 @@ export default function Settings() {
       <RepeatMealAlertCard />
 
       <TransferTastesCard />
+
+      <ProfileTransferCard />
 
       {/* Change password */}
       <Card>
