@@ -19,7 +19,7 @@ export default function QuantityStepper({ value, onChange, className }) {
         onClick={() => set(qty - 1)}
         disabled={qty <= 1}
         aria-label="Decrease quantity"
-        className="px-1.5 py-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
+        className="px-2.5 py-2 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors sm:px-1.5 sm:py-1.5"
       >
         <Minus className="w-3.5 h-3.5" />
       </button>
@@ -29,7 +29,7 @@ export default function QuantityStepper({ value, onChange, className }) {
         onClick={() => set(qty + 1)}
         disabled={qty >= 99}
         aria-label="Increase quantity"
-        className="px-1.5 py-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
+        className="px-2.5 py-2 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors sm:px-1.5 sm:py-1.5"
       >
         <Plus className="w-3.5 h-3.5" />
       </button>

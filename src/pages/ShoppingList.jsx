@@ -271,8 +271,8 @@ export default function ShoppingList() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-semibold flex items-center gap-2">
-          <ShoppingCart className="w-6 h-6" /> Shop list
+        <h1 className="font-heading text-xl sm:text-2xl font-semibold flex items-center gap-2">
+          <ShoppingCart className="w-5 h-5 sm:w-6 sm:h-6" /> Shop list
         </h1>
         <p className="text-sm text-muted-foreground">
           Add ingredients straight from a recipe to build your list.
@@ -280,24 +280,24 @@ export default function ShoppingList() {
       </div>
       <AllergyAlertBanner items={shopping} flagsFor={flagsFor} />
 
-      <div className="flex flex-wrap items-center gap-2 no-print">
-        <Button onClick={() => setStoreOpen(true)} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-          <Store className="w-4 h-4 mr-2" />
+      <div className="grid grid-cols-2 gap-2 no-print sm:flex sm:flex-wrap sm:items-center">
+        <Button onClick={() => setStoreOpen(true)} className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm">
+          <Store className="w-4 h-4" />
           At the Store
         </Button>
         {shopping.length > 0 && (
-          <Button onClick={() => setTripOpen(true)} className="bg-orange-500 hover:bg-orange-600 text-white">
-            <CalendarPlus className="w-4 h-4 mr-2" /> Schedule Trip
+          <Button onClick={() => setTripOpen(true)} className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm">
+            <CalendarPlus className="w-4 h-4" /> Schedule Trip
           </Button>
         )}
         {shopping.length > 0 && adsAllowed && (
-          <Button onClick={() => setPricesOpen(true)} className="bg-orange-500 hover:bg-orange-600 text-white">
-            <MapPin className="w-4 h-4 mr-2" /> Find Best Prices
+          <Button onClick={() => setPricesOpen(true)} className="w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm">
+            <MapPin className="w-4 h-4" /> Find Best Prices
           </Button>
         )}
         {shopping.length > 0 && (
-          <Button className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => window.print()}>
-            <Printer className="w-4 h-4 mr-2" /> Print
+          <Button className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm" onClick={() => window.print()}>
+            <Printer className="w-4 h-4" /> Print
           </Button>
         )}
       </div>
@@ -306,7 +306,7 @@ export default function ShoppingList() {
       <ScheduleTripDialog open={tripOpen} onOpenChange={setTripOpen} itemCount={shopping.length} />
       {adsAllowed && <BestPricesDialog open={pricesOpen} onOpenChange={setPricesOpen} items={shopping} />}
 
-      <div className="relative rounded-lg border border-border bg-card p-2 no-print">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 rounded-lg border border-border bg-card p-2 no-print shadow-sm md:static md:shadow-none">
         <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           value={query}
@@ -396,19 +396,20 @@ export default function ShoppingList() {
                 </div>
               )}
 
-              <div className="flex items-center gap-3 pt-2 no-print flex-wrap">
-                <Button variant="outline" size="sm" onClick={toggleAll}>
+              <div className="grid grid-cols-2 gap-2 pt-2 no-print sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+                <Button variant="outline" size="sm" onClick={toggleAll} className="w-full sm:w-auto">
                   {allChecked ? "Clear marks" : "Mark all bought"}
                 </Button>
                 <Button
                   size="sm"
                   onClick={finishTrip}
                   disabled={restocking || markedCount === 0}
+                  className="w-full sm:w-auto"
                 >
                   {restocking ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCheck className="w-4 h-4 mr-2" />}
                   Finish trip ({markedCount})
                 </Button>
-                <span className="text-sm text-muted-foreground">
+                <span className="col-span-2 text-center text-xs text-muted-foreground sm:text-left sm:text-sm">
                   {boughtIds.length} bought · {skippedIds.length} skipped
                 </span>
               </div>
@@ -450,7 +451,7 @@ function CategorySection({ category, items, checked, onToggle, onRemove, onQuant
             return (
               <div
                 key={item.id}
-                className={`flex items-center gap-2 px-4 py-3 min-h-[44px] transition-colors border-l-4 ${
+                className={`px-3 py-2.5 sm:px-4 sm:py-3 transition-colors border-l-4 ${
                   hasAllergy
                     ? "bg-destructive/5 border-destructive"
                     : flags.length
@@ -458,66 +459,70 @@ function CategorySection({ category, items, checked, onToggle, onRemove, onQuant
                     : "border-transparent hover:bg-accent/40"
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={() => onToggle(item.id)}
-                  className="flex-1 min-w-0 text-left"
-                >
-                  <div className={`font-medium truncate ${bought ? "line-through text-muted-foreground" : skipped ? "text-muted-foreground italic" : ""}`}>
-                    {capitalize(item.name)}
-                  </div>
-                  {item.brand && <span className="text-sm text-muted-foreground truncate block mt-0.5">{item.brand}</span>}
-                  {item.recipe_title && (
-                    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs sm:text-sm text-muted-foreground no-print">
-                      <span className="inline-flex items-center gap-1">
-                        <ChefHat className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span className="italic">{item.recipe_title}</span>
-                      </span>
-                      <span>· requested by</span>
-                      <span className="font-medium text-foreground">
-                        {item.requested_by_name || "a family member"}
-                      </span>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <button
+                    type="button"
+                    onClick={() => onToggle(item.id)}
+                    className="flex-1 min-w-0 text-left min-h-[44px] sm:min-h-0 flex flex-col justify-center"
+                  >
+                    <div className={`font-medium truncate ${bought ? "line-through text-muted-foreground" : skipped ? "text-muted-foreground italic" : ""}`}>
+                      {capitalize(item.name)}
                     </div>
-                  )}
-                  {skipped && (
-                    <span className="inline-block mt-1 text-[11px] uppercase tracking-wide text-amber-600 no-print">Skipped</span>
-                  )}
-                  <AllergyWarning flags={flags} className="mt-1 no-print" />
-                </button>
-                <QuantityStepper
-                  value={item.quantity}
-                  onChange={(next) => onQuantity?.(item.id, next)}
-                  className="flex-shrink-0"
-                />
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant={bought ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => onToggle(item.id)}
-                      className={`no-print text-xs px-2 ${bought ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""}`}
-                      aria-label={bought ? "Undo bought" : "Mark as bought"}
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      Bought
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{bought ? "Undo bought" : "Mark as bought"}</TooltipContent>
-                </Tooltip>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      onClick={() => onRemove(item.id)}
-                      className="no-print text-muted-foreground hover:text-destructive transition-colors p-1 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                      aria-label="Remove from list"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>Remove from list</TooltipContent>
-                </Tooltip>
+                    {item.brand && <span className="text-xs sm:text-sm text-muted-foreground truncate block mt-0.5">{item.brand}</span>}
+                    {item.recipe_title && (
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs sm:text-sm text-muted-foreground no-print">
+                        <span className="inline-flex items-center gap-1">
+                          <ChefHat className="w-3.5 h-3.5 flex-shrink-0" />
+                          <span className="italic">{item.recipe_title}</span>
+                        </span>
+                        <span>· requested by</span>
+                        <span className="font-medium text-foreground">
+                          {item.requested_by_name || "a family member"}
+                        </span>
+                      </div>
+                    )}
+                    {skipped && (
+                      <span className="inline-block mt-1 text-[11px] uppercase tracking-wide text-amber-600 no-print">Skipped</span>
+                    )}
+                    <AllergyWarning flags={flags} className="mt-1 no-print" />
+                  </button>
+                  <div className="flex items-center gap-2 sm:flex-shrink-0">
+                    <QuantityStepper
+                      value={item.quantity}
+                      onChange={(next) => onQuantity?.(item.id, next)}
+                      className="flex-shrink-0"
+                    />
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant={bought ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => onToggle(item.id)}
+                          className={`no-print flex-1 sm:flex-none text-xs px-2 ${bought ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""}`}
+                          aria-label={bought ? "Undo bought" : "Mark as bought"}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          Bought
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{bought ? "Undo bought" : "Mark as bought"}</TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => onRemove(item.id)}
+                          className="no-print text-muted-foreground hover:text-destructive transition-colors p-1 min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0"
+                          aria-label="Remove from list"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>Remove from list</TooltipContent>
+                    </Tooltip>
+                  </div>
+                </div>
                 <span className="print-only text-sm text-muted-foreground whitespace-nowrap">
                   {` · ${Math.max(1, Number(item.quantity) || 1)}×`}
                   {item.recipe_title ? ` · ${item.recipe_title}` : ""}

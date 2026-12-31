@@ -35,14 +35,14 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
   return (
     <Card className="print-break no-print">
       <CardContent className="p-0 divide-y divide-border">
-        <div className="flex items-center gap-2 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
           <ChefHat className="w-4 h-4 text-muted-foreground" />
           <h2 className="text-sm font-medium">Recipe requests</h2>
           <span className="text-sm text-muted-foreground">{requests.length}</span>
           <Button
             size="sm"
             variant="outline"
-            className="ml-auto"
+            className="w-full sm:ml-auto sm:w-auto"
             disabled={pendingIds.length === 0}
             onClick={() => onSetState?.(pendingIds, true)}
           >
@@ -57,7 +57,7 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
           const allAdded = added === r.items.length;
           return (
             <div key={r.recipe}>
-              <div className="flex items-center gap-3 px-4 py-2 hover:bg-accent/40 transition-colors">
+              <div className="flex items-center gap-2 px-3 py-2 hover:bg-accent/40 transition-colors sm:gap-3 sm:px-4">
                 <input
                   type="checkbox"
                   checked={allAdded}
@@ -118,7 +118,7 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                       <div
                         key={item.id}
                         className={cn(
-                          "flex items-center gap-2 pl-8 pr-4 py-2.5 min-h-[44px] transition-colors border-l-4",
+                          "pl-5 pr-3 py-2.5 transition-colors border-l-4 sm:pl-8 sm:pr-4",
                           hasAllergy
                             ? "bg-destructive/5 border-destructive"
                             : flags.length
@@ -126,44 +126,48 @@ export default function RecipeRequestSummary({ items, checked = {}, onToggle, on
                             : "border-transparent hover:bg-accent/40"
                         )}
                       >
-                        <button
-                          type="button"
-                          onClick={() => onToggle?.(item.id)}
-                          className="flex-1 min-w-0 text-left"
-                        >
-                          <div className={cn("text-sm truncate", bought && "line-through text-muted-foreground", skipped && "text-muted-foreground italic")}>
-                            {item.name}
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onToggle?.(item.id)}
+                            className="flex-1 min-w-0 text-left min-h-[44px] sm:min-h-0 flex flex-col justify-center"
+                          >
+                            <div className={cn("text-sm truncate", bought && "line-through text-muted-foreground", skipped && "text-muted-foreground italic")}>
+                              {item.name}
+                            </div>
+                            {item.brand && <span className="text-xs text-muted-foreground truncate block">{item.brand}</span>}
+                            {skipped && (
+                              <span className="inline-block mt-0.5 text-[11px] uppercase tracking-wide text-amber-600">Skipped</span>
+                            )}
+                            <AllergyWarning flags={flags} className="mt-1" />
+                          </button>
+                          <div className="flex items-center gap-2 sm:flex-shrink-0">
+                            <QuantityStepper
+                              value={item.quantity}
+                              onChange={(next) => onQuantity?.(item.id, next)}
+                              className="flex-shrink-0"
+                            />
+                            <Button
+                              type="button"
+                              variant={bought ? "default" : "outline"}
+                              size="sm"
+                              onClick={() => onToggle?.(item.id)}
+                              className={cn("flex-1 sm:flex-none text-xs px-2", bought && "bg-emerald-600 hover:bg-emerald-700 text-white")}
+                              aria-label={bought ? "Undo bought" : "Mark as bought"}
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Bought
+                            </Button>
+                            <button
+                              type="button"
+                              onClick={() => onRemove?.(item.id)}
+                              className="text-muted-foreground hover:text-destructive transition-colors p-1 min-h-[44px] min-w-[44px] flex items-center justify-center flex-shrink-0"
+                              aria-label="Reject item from shopping list"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
                           </div>
-                          {item.brand && <span className="text-xs text-muted-foreground truncate block">{item.brand}</span>}
-                          {skipped && (
-                            <span className="inline-block mt-0.5 text-[11px] uppercase tracking-wide text-amber-600">Skipped</span>
-                          )}
-                          <AllergyWarning flags={flags} className="mt-1" />
-                        </button>
-                        <QuantityStepper
-                          value={item.quantity}
-                          onChange={(next) => onQuantity?.(item.id, next)}
-                          className="flex-shrink-0"
-                        />
-                        <Button
-                          type="button"
-                          variant={bought ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => onToggle?.(item.id)}
-                          className={cn("text-xs px-2", bought && "bg-emerald-600 hover:bg-emerald-700 text-white")}
-                          aria-label={bought ? "Undo bought" : "Mark as bought"}
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          Bought
-                        </Button>
-                        <button
-                          type="button"
-                          onClick={() => onRemove?.(item.id)}
-                          className="text-muted-foreground hover:text-destructive transition-colors p-1 min-h-[44px] min-w-[44px] flex items-center justify-center"
-                          aria-label="Reject item from shopping list"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
+                        </div>
                       </div>
                     );
                   })}
