@@ -13,7 +13,6 @@ import AgeRangeCard from "@/components/settings/AgeRangeCard";
 import MySensitivitiesCard from "@/components/settings/MySensitivitiesCard";
 import FamilyRoleCard from "@/components/settings/FamilyRoleCard";
 import RepeatMealAlertCard from "@/components/settings/RepeatMealAlertCard";
-import TransferTastesCard from "@/components/settings/TransferTastesCard";
 import ProfileTransferCard from "@/components/settings/ProfileTransferCard";
 import {
   AlertDialog,
@@ -175,8 +174,6 @@ export default function Settings() {
       <FamilyRoleCard />
 
       <RepeatMealAlertCard />
-
-      <TransferTastesCard />
 
       <ProfileTransferCard />
 
