@@ -170,6 +170,16 @@ export default function Recipes() {
     } catch (e) {}
   };
 
+  const handleDeleteSuggestion = async (suggestion) => {
+    try {
+      await base44.entities.RecipeSuggestion.delete(suggestion.id);
+      setSuggestions((prev) => prev.filter((s) => s.id !== suggestion.id));
+      toast({ title: "Suggestion removed" });
+    } catch (e) {
+      toast({ title: "Could not delete that suggestion", variant: "destructive" });
+    }
+  };
+
   const handleRate = async (recipe, value) => {
     try {
       await rate(recipe, value, actingMember);
@@ -418,6 +428,7 @@ export default function Recipes() {
             userId={user?.id}
             recipes={recipes}
             onShop={handleShopSuggestion}
+            onDelete={handleDeleteSuggestion}
           />
 
           <div className="flex justify-end">

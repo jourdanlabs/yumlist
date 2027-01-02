@@ -1,10 +1,11 @@
-import React from "react";
-import { ThumbsUp, ThumbsDown, ShoppingCart, Megaphone } from "lucide-react";
+import React, { useState } from "react";
+import { ThumbsUp, ThumbsDown, ShoppingCart, Megaphone, Trash2, ChevronDown } from "lucide-react";
 import { useReactions } from "@/hooks/useReactions";
 import { cn } from "@/lib/utils";
 
-export default function SuggestionBoard({ suggestions, familyId, userId, recipes, onShop }) {
+export default function SuggestionBoard({ suggestions, familyId, userId, recipes, onShop, onDelete }) {
   const { countsFor, react } = useReactions(familyId, "suggestion", userId);
+  const [openId, setOpenId] = useState(null);
 
   if (!suggestions || suggestions.length === 0) return null;
 
@@ -20,15 +21,48 @@ export default function SuggestionBoard({ suggestions, familyId, userId, recipes
       </div>
       {suggestions.map((s) => {
         const counts = countsFor(s.id);
+        const isOpen = openId === s.id;
+        const recipe = recipes.find((r) => r.id === s.recipe_id);
+        const hasVoted = counts.myReaction === "like" || counts.myReaction === "dislike";
         return (
           <div key={s.id} className="rounded-2xl border border-amber-200 bg-amber-50/50 dark:bg-amber-950/30 p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <h3 className="font-medium truncate">{s.recipe_title}</h3>
+                <button
+                  type="button"
+                  onClick={() => setOpenId(isOpen ? null : s.id)}
+                  aria-expanded={isOpen}
+                  className="flex items-start gap-1 text-left"
+                >
+                  <h3 className="font-medium break-words">{s.recipe_title}</h3>
+                  <ChevronDown className={cn("w-4 h-4 mt-0.5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
+                </button>
                 <p className="text-xs text-muted-foreground">Suggested by {s.suggested_by_name || "a member"}</p>
               </div>
             </div>
-            <div className="mt-3 flex items-center gap-2">
+
+            {isOpen && (
+              <div className="mt-3 space-y-2 border-t border-amber-200 pt-3 text-sm">
+                <div>
+                  <div className="font-medium mb-1">Ingredients</div>
+                  {(recipe?.ingredients || []).filter(Boolean).length === 0 ? (
+                    <p className="text-muted-foreground">No ingredients listed.</p>
+                  ) : (
+                    <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground">
+                      {recipe.ingredients.filter(Boolean).map((ing, i) => <li key={i}>{ing}</li>)}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <div className="font-medium mb-1">Instructions</div>
+                  <p className="text-muted-foreground whitespace-pre-line">
+                    {recipe?.instructions || "No instructions listed."}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 onClick={() => react(s.id, "like")}
                 className={cn(
@@ -51,6 +85,14 @@ export default function SuggestionBoard({ suggestions, familyId, userId, recipes
               >
                 <ThumbsDown className="w-4 h-4" /> {counts.dislikes}
               </button>
+              {hasVoted && (
+                <button
+                  onClick={() => onDelete?.(s)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-border bg-card text-muted-foreground hover:text-destructive hover:border-destructive/40 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" /> Delete
+                </button>
+              )}
               <button
                 onClick={() => handleShop(s)}
                 className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
