@@ -1,11 +1,14 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { ThumbsUp, ThumbsDown, ShoppingCart, Megaphone, Trash2, ChevronDown } from "lucide-react";
+import { ThumbsUp, ThumbsDown, ShoppingCart, Megaphone, Trash2, ChevronDown, AlertTriangle } from "lucide-react";
 import { useReactions } from "@/hooks/useReactions";
+import useAvoidNames from "@/hooks/useAvoidNames";
+import { ingredientMatchesLiked } from "@/lib/ingredientMatch";
 import { cn } from "@/lib/utils";
 
 export default function SuggestionBoard({ suggestions, familyId, userId, recipes, onShop, onDelete }) {
   const { countsFor, react } = useReactions(familyId, "suggestion", userId);
+  const avoidNames = useAvoidNames(familyId);
   const [openId, setOpenId] = useState(null);
 
   if (!suggestions || suggestions.length === 0) return null;
@@ -33,6 +36,8 @@ export default function SuggestionBoard({ suggestions, familyId, userId, recipes
         const counts = countsFor(s.id);
         const isOpen = openId === s.id;
         const recipe = recipes.find((r) => r.id === s.recipe_id);
+        const ingredients = (recipe?.ingredients || []).filter(Boolean);
+        const clashes = ingredients.filter((ing) => ingredientMatchesLiked(ing, avoidNames));
         const hasVoted = counts.myReaction === "like" || counts.myReaction === "dislike";
         return (
           <div key={s.id} className="rounded-2xl border border-amber-200 bg-amber-50/50 dark:bg-amber-950/30 p-4">
@@ -55,12 +60,29 @@ export default function SuggestionBoard({ suggestions, familyId, userId, recipes
               <div className="mt-3 space-y-2 border-t border-amber-200 pt-3 text-sm">
                 <div>
                   <div className="font-medium mb-1">Ingredients</div>
-                  {(recipe?.ingredients || []).filter(Boolean).length === 0 ? (
+                  {ingredients.length === 0 ? (
                     <p className="text-muted-foreground">No ingredients listed.</p>
                   ) : (
-                    <ul className="list-disc pl-5 space-y-0.5 text-muted-foreground">
-                      {recipe.ingredients.filter(Boolean).map((ing, i) => <li key={i}>{ing}</li>)}
+                    <ul className="space-y-0.5 text-muted-foreground">
+                      {ingredients.map((ing, i) => {
+                        const clash = ingredientMatchesLiked(ing, avoidNames);
+                        return (
+                          <li key={i} className={cn("flex items-start gap-1.5", clash && "text-red-700")}>
+                            {clash ? (
+                              <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0 text-red-600" />
+                            ) : (
+                              <span className="w-3.5 shrink-0" />
+                            )}
+                            <span>{ing}</span>
+                          </li>
+                        );
+                      })}
                     </ul>
+                  )}
+                  {clashes.length > 0 && (
+                    <p className="mt-1.5 text-xs text-red-700">
+                      {clashes.length} of {ingredients.length} ingredients match your family's dislikes or allergies.
+                    </p>
                   )}
                 </div>
                 <div>
