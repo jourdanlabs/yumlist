@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ChefHat, Heart, Loader2, Send, Users } from "lucide-react";
+import { AlertTriangle, ChefHat, Heart, Loader2, Send, Users } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
+import { ingredientMatch, ingredientMatchesLiked } from "@/lib/ingredientMatch";
 
 export default function SuggestRecipeCard({ familyId, recipes = [], likedRecipeIds = [] }) {
   const { toast } = useToast();
@@ -15,6 +16,7 @@ export default function SuggestRecipeCard({ familyId, recipes = [], likedRecipeI
   const [targetFamily, setTargetFamily] = useState("");
   const [recipeId, setRecipeId] = useState("");
   const [sending, setSending] = useState(false);
+  const [avoidNames, setAvoidNames] = useState(null);
 
   useEffect(() => {
     if (!familyId) return;
@@ -41,9 +43,36 @@ export default function SuggestRecipeCard({ familyId, recipes = [], likedRecipeI
     return () => { active = false; };
   }, [familyId]);
 
+  // The chosen family's dislikes and allergies, so the recipe can be checked before sending.
+  useEffect(() => {
+    if (!targetFamily) { setAvoidNames(null); return; }
+    let active = true;
+    setAvoidNames(null);
+    base44.functions.invoke("getSharedFamily", { family_id: targetFamily })
+      .then((res) => {
+        if (!active) return;
+        const data = res.data || {};
+        const names = new Set();
+        if (data.allowed) {
+          (data.dislikes || []).forEach((d) => { if (d.name) names.add(d.name.toLowerCase()); });
+          (data.allergies || []).forEach((a) => { if (a.item_name) names.add(a.item_name.toLowerCase()); });
+        }
+        setAvoidNames(names);
+      })
+      .catch(() => { if (active) setAvoidNames(new Set()); });
+    return () => { active = false; };
+  }, [targetFamily]);
+
   const liked = new Set(likedRecipeIds);
   const sortedRecipes = [...recipes].sort((a, b) => Number(liked.has(b.id)) - Number(liked.has(a.id)));
   const targetName = families.find((f) => f.id === targetFamily)?.name;
+  const selectedRecipe = recipes.find((r) => r.id === recipeId) || null;
+  const avoid = selectedRecipe && avoidNames
+    ? ingredientMatch(selectedRecipe.ingredients, avoidNames)
+    : null;
+  const clashes = selectedRecipe && avoidNames
+    ? (selectedRecipe.ingredients || []).filter((ing) => ingredientMatchesLiked(ing, avoidNames))
+    : [];
 
   const send = async () => {
     if (!targetFamily || !recipeId) {
@@ -132,6 +161,26 @@ export default function SuggestRecipeCard({ familyId, recipes = [], likedRecipeI
                 </p>
               )}
             </div>
+
+            {selectedRecipe && avoidNames && (
+              avoid.matched > 0 ? (
+                <div className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 space-y-1">
+                  <div className="flex items-center gap-2 text-sm font-medium text-red-800 dark:text-red-200">
+                    <AlertTriangle className="w-4 h-4" /> {avoid.percent}% dislike or allergy match
+                  </div>
+                  <p className="text-xs text-red-700 dark:text-red-300">
+                    {avoid.matched} of {avoid.total} ingredients are on {targetName}'s avoid list.
+                  </p>
+                  <ul className="text-xs text-red-700 dark:text-red-300 list-disc pl-4 space-y-0.5">
+                    {clashes.map((ing, i) => <li key={i}>{ing}</li>)}
+                  </ul>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  None of the ingredients are on {targetName}'s dislike or allergy list.
+                </p>
+              )
+            )}
 
             <Button className="w-full" onClick={send} disabled={sending || !targetFamily || !recipeId}>
               {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
