@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { base44 } from "@/api/base44Client";
 import { ThumbsUp, ThumbsDown, ShoppingCart, Megaphone, Trash2, ChevronDown } from "lucide-react";
 import { useReactions } from "@/hooks/useReactions";
 import { cn } from "@/lib/utils";
@@ -12,6 +13,15 @@ export default function SuggestionBoard({ suggestions, familyId, userId, recipes
   const handleShop = (s) => {
     const recipe = recipes.find((r) => r.id === s.recipe_id);
     if (recipe) onShop?.(recipe, s.id);
+  };
+
+  // Opening a suggestion lets the member who suggested it know it was read.
+  const toggleOpen = (s) => {
+    const next = openId === s.id ? null : s.id;
+    setOpenId(next);
+    if (next) {
+      base44.functions.invoke("notifySuggestionViewed", { suggestion_id: s.id }).catch(() => {});
+    }
   };
 
   return (
@@ -30,7 +40,7 @@ export default function SuggestionBoard({ suggestions, familyId, userId, recipes
               <div className="min-w-0">
                 <button
                   type="button"
-                  onClick={() => setOpenId(isOpen ? null : s.id)}
+                  onClick={() => toggleOpen(s)}
                   aria-expanded={isOpen}
                   className="flex items-start gap-1 text-left"
                 >

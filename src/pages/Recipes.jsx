@@ -153,6 +153,7 @@ export default function Recipes() {
         recipe_id: recipe.id,
         recipe_title: recipe.title,
         suggested_by_name: user?.full_name || user?.email || "",
+        suggested_by_id: user?.id || "",
         status: "active",
       });
       toast({ title: `Suggested "${recipe.title}" to your family` });

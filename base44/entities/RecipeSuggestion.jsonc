@@ -18,6 +18,10 @@
       "type": "string",
       "title": "Suggested by"
     },
+    "suggested_by_id": {
+      "type": "string",
+      "title": "Suggested by user ID"
+    },
     "status": {
       "type": "string",
       "title": "Status",
