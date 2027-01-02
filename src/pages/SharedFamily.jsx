@@ -118,6 +118,7 @@ export default function SharedFamily() {
         <div className="mt-4">
           <SharedFamilyRecipeSearch
             familyId={myFam}
+            targetFamilyId={familyId}
             familyName={family?.name}
             likedNames={likedNames}
             avoidNames={avoidNames}

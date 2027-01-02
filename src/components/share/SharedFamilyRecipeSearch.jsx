@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Search, Check } from "lucide-react";
+import { Search, Check, Send } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { toast } from "@/components/ui/use-toast";
 import RecipePreview from "@/components/recipes/RecipePreview";
@@ -11,12 +11,14 @@ import TasteMatchBadges from "@/components/recipes/TasteMatchBadges";
 import { ingredientMatch } from "@/lib/ingredientMatch";
 
 // Search brand-new recipes online and score them against a shared family's tastes.
-export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNames, avoidNames }) {
+export default function SharedFamilyRecipeSearch({ familyId, targetFamilyId, familyName, likedNames, avoidNames }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(null);
   const [saved, setSaved] = useState([]);
+  const [suggesting, setSuggesting] = useState(null);
+  const [suggested, setSuggested] = useState([]);
   const [openId, setOpenId] = useState(null);
 
   // Highest like match first; on a tie, the recipe with fewer dislikes/allergies wins.
@@ -38,6 +40,7 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
       const list = res.data?.recipes || [];
       setResults(sortByMatch(list));
       setSaved([]);
+      setSuggested([]);
       setOpenId(null);
     } catch {
       toast({ title: "Could not search recipes", variant: "destructive" });
@@ -63,6 +66,36 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
       toast({ title: "Could not save that recipe", variant: "destructive" });
     } finally {
       setSaving(null);
+    }
+  };
+
+  // Send a found recipe straight to the other family's suggestions, without saving it locally.
+  const suggest = async (recipe) => {
+    if (!targetFamilyId) return;
+    setSuggesting(recipe.external_id);
+    try {
+      const res = await base44.functions.invoke("suggestRecipeToFamily", {
+        to_family_id: targetFamilyId,
+        recipe: {
+          title: recipe.title,
+          ingredients: recipe.ingredients || [],
+          instructions: recipe.instructions || "",
+          image_url: recipe.image_url || "",
+          source: [recipe.source_name, recipe.cuisine].filter(Boolean).join(" · ") || "Web search",
+        },
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      setSuggested((list) => [...list, recipe.external_id]);
+      toast({
+        title: res.data?.duplicate ? "Already suggested" : `Suggested to ${familyName || "them"}`,
+        description: res.data?.duplicate
+          ? `That recipe is already waiting for ${familyName || "them"}.`
+          : `"${recipe.title}" is in their recipe suggestions.`,
+      });
+    } catch {
+      toast({ title: "Could not send that suggestion", variant: "destructive" });
+    } finally {
+      setSuggesting(null);
     }
   };
 
@@ -127,6 +160,22 @@ export default function SharedFamilyRecipeSearch({ familyId, familyName, likedNa
                           >
                             {isSaved ? <><Check className="w-4 h-4 mr-1" /> Saved</> : saving === recipe.external_id ? "Saving…" : "Save to my recipes"}
                           </Button>
+                          {targetFamilyId && (
+                            <Button
+                              size="sm"
+                              variant={suggested.includes(recipe.external_id) ? "secondary" : "default"}
+                              disabled={suggested.includes(recipe.external_id) || suggesting === recipe.external_id}
+                              onClick={() => suggest(recipe)}
+                            >
+                              {suggested.includes(recipe.external_id) ? (
+                                <><Check className="w-4 h-4 mr-1" /> Suggested</>
+                              ) : suggesting === recipe.external_id ? (
+                                "Sending…"
+                              ) : (
+                                <><Send className="w-4 h-4 mr-1" /> Suggest to {familyName || "them"}</>
+                              )}
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="ghost"
