@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
-import { Search, Check } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search, Check, Send } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { toast } from "@/components/ui/use-toast";
 import RecipePreview from "@/components/recipes/RecipePreview";
@@ -17,6 +18,65 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
   const [saving, setSaving] = useState(null);
   const [saved, setSaved] = useState([]);
   const [openId, setOpenId] = useState(null);
+  const [families, setFamilies] = useState([]);
+  const [suggestFamily, setSuggestFamily] = useState("");
+  const [suggesting, setSuggesting] = useState(null);
+  const [suggested, setSuggested] = useState([]);
+
+  // Families you share with, so a found recipe can be sent straight to their suggestions.
+  useEffect(() => {
+    if (!open || !familyId) return;
+    let active = true;
+    setSuggestFamily("");
+    (async () => {
+      try {
+        const [outgoing, incoming] = await Promise.all([
+          base44.entities.FamilyShare.filter({ requester_family_id: familyId, status: "accepted" }),
+          base44.entities.FamilyShare.filter({ target_family_id: familyId, status: "accepted" }),
+        ]);
+        const ids = [...outgoing, ...incoming].map((s) =>
+          s.requester_family_id === familyId ? s.target_family_id : s.requester_family_id
+        );
+        if (ids.length === 0) return;
+        const res = await base44.functions.invoke("getFamilyNames", { ids });
+        const names = res.data?.names || {};
+        if (active) setFamilies(ids.map((id) => ({ id, name: names[id] || "Connected family" })));
+      } catch {
+        // no connected families to show
+      }
+    })();
+    return () => { active = false; };
+  }, [open, familyId]);
+
+  const suggest = async (recipe) => {
+    if (!suggestFamily) return;
+    setSuggesting(recipe.external_id);
+    try {
+      const res = await base44.functions.invoke("suggestRecipeToFamily", {
+        to_family_id: suggestFamily,
+        recipe: {
+          title: recipe.title,
+          ingredients: recipe.ingredients || [],
+          instructions: recipe.instructions || "",
+          image_url: recipe.image_url || "",
+          source: [recipe.source_name, recipe.cuisine].filter(Boolean).join(" · ") || "Web search",
+        },
+      });
+      if (res.data?.error) throw new Error(res.data.error);
+      setSuggested((list) => [...list, recipe.external_id]);
+      const name = families.find((f) => f.id === suggestFamily)?.name;
+      toast({
+        title: res.data?.duplicate ? "Already suggested" : `Suggested to ${name}`,
+        description: res.data?.duplicate
+          ? `That recipe is already waiting for ${name}.`
+          : `"${recipe.title}" is in their recipe suggestions.`,
+      });
+    } catch {
+      toast({ title: "Could not send that suggestion", variant: "destructive" });
+    } finally {
+      setSuggesting(null);
+    }
+  };
 
   const search = async () => {
     const q = query.trim();
@@ -26,6 +86,7 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
       const res = await base44.functions.invoke("searchRecipes", { query: q });
       setResults(res.data?.recipes || []);
       setSaved([]);
+      setSuggested([]);
     } catch (e) {
       toast({ title: "Could not search recipes", variant: "destructive" });
     } finally {
@@ -80,6 +141,22 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
           </Button>
         </div>
 
+        {families.length > 0 && (
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">Suggest found recipes to</p>
+            <Select value={suggestFamily} onValueChange={setSuggestFamily}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a family (optional)" />
+              </SelectTrigger>
+              <SelectContent>
+                {families.map((f) => (
+                  <SelectItem key={f.id} value={f.id}>{f.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {results !== null && (
           <div className="space-y-3">
             {results.length === 0 ? (
@@ -109,6 +186,22 @@ export default function FindRecipesDialog({ open, onOpenChange, familyId, onImpo
                           >
                             {isSaved ? <><Check className="w-4 h-4 mr-1" /> Saved</> : saving === recipe.external_id ? "Saving…" : "Save to my recipes"}
                           </Button>
+                          {suggestFamily && (
+                            <Button
+                              size="sm"
+                              variant={suggested.includes(recipe.external_id) ? "secondary" : "default"}
+                              disabled={suggested.includes(recipe.external_id) || suggesting === recipe.external_id}
+                              onClick={() => suggest(recipe)}
+                            >
+                              {suggested.includes(recipe.external_id) ? (
+                                <><Check className="w-4 h-4 mr-1" /> Suggested</>
+                              ) : suggesting === recipe.external_id ? (
+                                "Sending…"
+                              ) : (
+                                <><Send className="w-4 h-4 mr-1" /> Suggest to {families.find((f) => f.id === suggestFamily)?.name || "them"}</>
+                              )}
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="ghost"
